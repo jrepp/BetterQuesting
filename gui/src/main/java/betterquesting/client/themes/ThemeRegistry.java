@@ -18,6 +18,7 @@ import betterquesting.api2.client.gui.themes.IGuiTheme;
 import betterquesting.api2.client.gui.themes.IThemeRegistry;
 import betterquesting.api2.client.gui.themes.presets.*;
 import betterquesting.client.gui2.GuiHome;
+import betterquesting.client.themes.midnight.Midnight;
 import betterquesting.core.BetterQuesting;
 import com.google.gson.*;
 import betterquesting.compat.gui.GuiScreen;
@@ -30,6 +31,7 @@ import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.function.Function;
 
@@ -46,7 +48,7 @@ public class ThemeRegistry implements IThemeRegistry
 	private final HashMap<ResourceLocation, IGuiColor> defColors = new HashMap<>();
 	private final HashMap<GuiKey<?>, Function<?, GuiScreen>> defGuis = new HashMap<>();
 	
-	private final HashMap<ResourceLocation, IGuiTheme> themes = new HashMap<>();
+	private final LinkedHashMap<ResourceLocation, IGuiTheme> themes = new LinkedHashMap<>();
 	private final List<ResourceLocation> loadedThemes = new ArrayList<>();
 	
 	private final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -61,6 +63,10 @@ public class ThemeRegistry implements IThemeRegistry
 		PresetLine.registerLines(this);
 		PresetColor.registerColors(this);
 		BQSTextures.registerTextures(this);
+		
+		registerTheme(Midnight.create());
+		// Without parts of its own it shows the defaults above, the look the original starts with
+		registerTheme(new ResourceTheme(null, new ResourceLocation("betterquesting:light"), "Original"));
         
         setDefaultGui(PresetGUIs.HOME, arg -> new GuiHome(arg.parent));
         	}

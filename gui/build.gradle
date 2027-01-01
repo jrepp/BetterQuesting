@@ -27,3 +27,10 @@ tasks.named('test', Test) {
         exceptionFormat = 'full'
     }
 }
+
+// Draws the picture of the home screen again, after a change to the scenery
+tasks.register('homePicture', JavaExec) {
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'betterquesting.gui.HomePicture'
+    args 'src/main/resources/assets/betterquesting/textures/gui/default_title.png'
+}

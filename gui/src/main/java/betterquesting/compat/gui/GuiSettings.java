@@ -6,7 +6,7 @@ public final class GuiSettings
     /** The largest size of the screens in GUI pixels, or -1 for no limit. */
     public static int guiWidth = -1;
     public static int guiHeight = -1;
-    public static String curTheme = "betterquesting:light";
+    public static String curTheme = "betterquesting:midnight";
     /** Closes the GUI like the inventory key, when no panel takes it. */
     public static int closeKey = Keyboard.KEY_E;
 }

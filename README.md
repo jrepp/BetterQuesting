@@ -11,6 +11,7 @@ is not affiliated with the original project. Please report problems here and not
   the progress from the world, as the original did. Items of other mods need an entry in
   `config/betterquesting/item_mappings.json`, because their names changed since 1.12.
 - `gui/` holds the original screens and themes. They draw through a small interface, so that any client can show them.
+  The port starts with its own theme, Midnight. The original ones are still in the theme list.
 - `minosoft/` shows them in [Minosoft](https://github.com/jrepp/Minosoft), see its [README](minosoft/README.md).
 
 - `original/` is the original source for Minecraft 1.12.2, unchanged.

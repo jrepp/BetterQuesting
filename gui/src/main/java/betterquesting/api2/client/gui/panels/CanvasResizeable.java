@@ -1,5 +1,6 @@
 package betterquesting.api2.client.gui.panels;
 
+import betterquesting.api2.client.gui.resources.textures.IPointerTexture;
 import betterquesting.api.utils.RenderUtils;
 import betterquesting.api2.client.gui.misc.ComparatorGuiDepth;
 import betterquesting.api2.client.gui.misc.GuiRectLerp;
@@ -98,7 +99,7 @@ public class CanvasResizeable implements IGuiCanvas
             IGuiRect bounds = rectLerp;
             GlStateManager.pushMatrix();
             GlStateManager.color(1F, 1F, 1F, 1F);
-            bgTexture.drawTexture(bounds.getX(), bounds.getY(), bounds.getWidth(), bounds.getHeight(), 0F, partialTick);
+            IPointerTexture.draw(bgTexture, bounds.getX(), bounds.getY(), bounds.getWidth(), bounds.getHeight(), mx, my, null, partialTick);
             GlStateManager.popMatrix();
         }
 	    

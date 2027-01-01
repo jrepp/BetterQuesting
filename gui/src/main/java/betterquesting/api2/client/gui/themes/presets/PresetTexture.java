@@ -4,11 +4,14 @@ import betterquesting.api2.client.gui.themes.IThemeRegistry;
 import betterquesting.compat.mc.ResourceLocation;
 import betterquesting.api2.client.gui.misc.GuiPadding;
 import betterquesting.api2.client.gui.misc.GuiRectangle;
+import betterquesting.api2.client.gui.resources.textures.EmptyTexture;
 import betterquesting.api2.client.gui.resources.textures.IGuiTexture;
 import betterquesting.api2.client.gui.resources.textures.SlicedTexture;
 import betterquesting.api2.client.gui.resources.textures.SlicedTexture.SliceMode;
 import betterquesting.client.themes.ThemeRegistry;
 import betterquesting.core.BetterQuesting;
+
+import java.util.EnumSet;
 
 public enum PresetTexture
 {
@@ -73,7 +76,29 @@ public enum PresetTexture
 	TEXT_BOX_1("text_box_1"),
 	TEXT_BOX_2("text_box_2"),
 	
-	TOOLTIP_BG("tooltip_bg");
+	TOOLTIP_BG("tooltip_bg"),
+	
+	// === Parts that the original does not have. Empty, and so not shown, unless a theme brings them ===
+	CARD("card"),
+	TOOLTIP("tooltip"),
+	HOME("home"),
+	
+	BTN_PRIMARY_0("btn_primary_0"),
+	BTN_PRIMARY_1("btn_primary_1"),
+	BTN_PRIMARY_2("btn_primary_2"),
+	
+	// The entry of a list that is open
+	BTN_SELECTED("btn_selected"),
+	
+	PROGRESS_0("progress_0"),
+	PROGRESS_1("progress_1"),
+	
+	// Drawn over the icon of a quest: under the pointer, and by state: locked, unlocked, unclaimed, completed
+	QUEST_HOVER("quest_hover"),
+	QUEST_MARK_0("quest_mark_0"),
+	QUEST_MARK_1("quest_mark_1"),
+	QUEST_MARK_2("quest_mark_2"),
+	QUEST_MARK_3("quest_mark_3");
 	
 	public static final ResourceLocation TX_SIMPLE = new ResourceLocation(BetterQuesting.MODID, "textures/gui/simple_frames.png");
 	public static final ResourceLocation TX_QUEST = new ResourceLocation(BetterQuesting.MODID, "textures/gui/quest_frames.png");
@@ -91,6 +116,12 @@ public enum PresetTexture
 		return ThemeRegistry.INSTANCE.getTexture(this.key);
 	}
 	
+	/** False if the theme leaves this part out. */
+	public boolean isShown()
+	{
+		return !(getTexture() instanceof EmptyTexture);
+	}
+	
 	public ResourceLocation getKey()
 	{
 		return this.key;
@@ -98,6 +129,8 @@ public enum PresetTexture
 	
 	public static void registerTextures(IThemeRegistry reg)
 	{
+		for(PresetTexture added : EnumSet.range(CARD, QUEST_MARK_3)) reg.setDefaultTexture(added.key, new EmptyTexture());
+		
 		reg.setDefaultTexture(PANEL_MAIN.key, new SlicedTexture(TX_SIMPLE, new GuiRectangle(0, 0, 12, 12), new GuiPadding(4, 4, 4, 4)));
 		reg.setDefaultTexture(PANEL_DARK.key, new SlicedTexture(TX_SIMPLE, new GuiRectangle(12, 0, 12, 12), new GuiPadding(4, 4, 4, 4)));
 		reg.setDefaultTexture(PANEL_INNER.key, new SlicedTexture(TX_SIMPLE, new GuiRectangle(24, 0, 12, 12), new GuiPadding(3, 3, 3, 3)));

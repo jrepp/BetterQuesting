@@ -1,5 +1,7 @@
 package betterquesting.gui;
 
+import betterquesting.storage.QuestSettings;
+import betterquesting.api2.client.gui.misc.PointerGlow;
 import betterquesting.api2.storage.DBEntry;
 import betterquesting.api2.client.gui.panels.lists.CanvasQuestDatabase;
 import betterquesting.api2.client.gui.misc.GuiTransform;
@@ -54,9 +56,14 @@ class ScreenTest
 
     private void start(int width, int height)
     {
+        start(width, height, "betterquesting:light");
+    }
+
+    private void start(int width, int height, String theme)
+    {
         book = QuestBook.create();
         screen = new Java2DBackend(width, height);
-        GuiSettings.curTheme = "betterquesting:light";
+        GuiSettings.curTheme = theme;
         QuestGui.install(screen, book);
         book.record();
         // The screen is static in the original: forget the chapter of an earlier test
@@ -387,6 +394,77 @@ class ScreenTest
     }
 
     @Test
+    void midnightShowsProgress()
+    {
+        start(480, 270, "betterquesting:midnight");
+        assertTrue(shows("2 of 6 quests complete"));
+        assertFalse(screen.images.contains("betterquesting:textures/gui/default_title.png"));
+        shot("midnight_home", 190, 236);
+
+        clickText("Quests");
+        if(!shows("The Lighthouse")) sidebar(0);
+        settle();
+        shot("midnight_chapters", 100, 48);
+        clickText("The Lighthouse");
+        settle();
+        sidebar(0);
+        settle();
+        clickText("The Orchard");
+        settle();
+        assertTrue(shows("2 / 5"));
+        RecordingBackend.Op apple = only("item", "apple");
+        shot("midnight_tooltip", (int)apple.centerX(), (int)apple.centerY());
+        click(apple);
+        hold(100, 232);
+        shot("midnight_quest", 100, 232);
+
+        screen.openScreen(new GuiThemes(null));
+        shot("midnight_themes", 0, 0);
+        QuestBook.party();
+        screen.openScreen(new GuiPartyManage(null));
+        shot("midnight_party", 0, 0);
+    }
+
+    @Test
+    void booksKeepTheirOwnHomePicture()
+    {
+        String own = "betterquesting:textures/gui/new_gui.png";
+        QuestSettings.INSTANCE.setProperty(NativeProps.HOME_IMAGE, own);
+        try
+        {
+            start(480, 270, "betterquesting:midnight");
+            QuestSettings.INSTANCE.setProperty(NativeProps.HOME_IMAGE, own);
+            screen.openScreen(new GuiHome(null));
+            screen.frame(0, 0);
+            assertTrue(screen.images.contains(own));
+        } finally
+        {
+            QuestSettings.INSTANCE.setProperty(NativeProps.HOME_IMAGE, NativeProps.HOME_IMAGE.getDefault());
+        }
+    }
+
+    @Test
+    void glowFollowsThePointerAndFades()
+    {
+        PointerGlow glow = new PointerGlow();
+        glow.update(false, 0, 1000);
+        assertEquals(0F, glow.getLevel());
+        glow.update(true, 7, 1000);
+        glow.update(true, 9, 1060);
+        assertEquals(0.5F, glow.getLevel(), 0.01F);
+        assertTrue(glow.getGlint() > 0F);
+        glow.update(true, 9, 2000);
+        assertEquals(1F, glow.getLevel());
+        assertTrue(glow.getGlint() < 0F, "the glint passes once");
+        glow.update(false, 300, 2000);
+        glow.update(false, 300, 2110);
+        assertEquals(0.5F, glow.getLevel(), 0.01F);
+        assertEquals(9, glow.getX(), "the light fades where it was");
+        glow.update(false, 300, 3000);
+        assertEquals(0F, glow.getLevel());
+    }
+
+    @Test
     void partyAndHelp()
     {
         clickText("Party");
@@ -415,10 +493,10 @@ class ScreenTest
     }
 
     @ParameterizedTest
-    @CsvSource({"480,270", "960,540"})
-    void layoutFitsAndAssetsExist(int width, int height)
+    @CsvSource({"480,270,light", "960,540,light", "480,270,midnight", "960,540,midnight"})
+    void layoutFitsAndAssetsExist(int width, int height, String theme)
     {
-        start(width, height);
+        start(width, height, "betterquesting:" + theme);
         check("home");
         List<Runnable> screens = new ArrayList<>();
         screens.add(() -> clickText("Theme"));
@@ -444,7 +522,7 @@ class ScreenTest
             screens.get(i).run();
             settle();
             check("screen" + i);
-            shot(width + "x" + height + "_" + i, 0, 0);
+            shot(theme + "_" + width + "x" + height + "_" + i, 0, 0);
         }
     }
 

@@ -88,7 +88,7 @@ public class GuiThemes extends GuiScreenCanvas
                 scrollPanel.writeValueRaw(scroll);
             });
 			canScroll.addPanel(pbs);
-			pbs.setActive(curTheme == null || !curTheme.getID().equals(theme.getID()));
+			pbs.setSelected(curTheme != null && curTheme.getID().equals(theme.getID()));
 		}
 		
 		PanelVScrollBar vsb = new PanelVScrollBar(new GuiTransform(GuiAlign.RIGHT_EDGE, new GuiPadding(0, 0, -8, 0), 0));
