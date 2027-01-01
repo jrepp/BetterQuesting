@@ -1,5 +1,6 @@
 package betterquesting.questing;
 
+import betterquesting.api.api.QuestingAPI;
 import betterquesting.api.enums.EnumLogic;
 import betterquesting.api.enums.EnumQuestState;
 import betterquesting.api.enums.EnumQuestVisibility;
@@ -9,18 +10,24 @@ import betterquesting.api.questing.IQuest;
 import betterquesting.api.questing.rewards.IReward;
 import betterquesting.api.questing.tasks.ITask;
 import betterquesting.api.utils.BigItemStack;
+import betterquesting.api2.cache.QuestCache;
 import betterquesting.api2.storage.DBEntry;
 import betterquesting.api2.storage.IDatabaseNBT;
+import betterquesting.api2.utils.ParticipantInfo;
 import betterquesting.core.BetterQuesting;
 import betterquesting.questing.rewards.RewardStorage;
 import betterquesting.questing.tasks.TaskStorage;
 import betterquesting.storage.PropertyContainer;
+import betterquesting.storage.QuestSettings;
+import betterquesting.compat.EntityPlayer;
 import betterquesting.compat.mc.Items;
 import betterquesting.compat.nbt.*;
 import betterquesting.compat.log.Level;
 
 import betterquesting.compat.annotation.Nonnull;
 import betterquesting.compat.annotation.Nullable;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map.Entry;
@@ -33,6 +40,8 @@ public class QuestInstance implements IQuest
 	
 	private final HashMap<UUID, NBTTagCompound> completeUsers = new HashMap<>();
     private int[] preRequisites = new int[0];
+    // Players whose rewards are being handed out right now
+    private final Set<UUID> claiming = new HashSet<>();
 	
 	private final PropertyContainer qInfo = new PropertyContainer();
 	
@@ -77,6 +86,89 @@ public class QuestInstance implements IQuest
 	}
 	
 	@Override
+	public void update(EntityPlayer player)
+	{
+		UUID playerID = QuestingAPI.getQuestingUUID(player);
+		
+        int done = 0;
+        
+        for(DBEntry<ITask> entry : tasks.getEntries())
+        {
+            if(entry.getValue().isComplete(playerID))
+            {
+                done++;
+            }
+        }
+        
+        if(tasks.size() <= 0 || qInfo.getProperty(NativeProps.LOGIC_TASK).getResult(done, tasks.size()))
+        {
+            setComplete(playerID, System.currentTimeMillis());
+        } else if(done > 0 && qInfo.getProperty(NativeProps.SIMULTANEOUS)) // TODO: There is actually an exploit here to do with locked progression bypassing simultaneous reset conditions. Fix?
+        {
+            resetUser(playerID, false);
+        }
+	}
+	
+	/**
+	 * Fired when someone clicks the detect button for this quest
+	 */
+	@Override
+	public void detect(EntityPlayer player)
+	{
+		UUID playerID = QuestingAPI.getQuestingUUID(player);
+        QuestCache qc = player.questCache;
+        int questID = QuestDatabase.INSTANCE.getID(this);
+		
+		if(isComplete(playerID) && (qInfo.getProperty(NativeProps.REPEAT_TIME) < 0 || rewards.size() <= 0))
+		{
+			return;
+		} else if(!canSubmit(player))
+		{
+			return;
+		}
+		
+		if(isUnlocked(playerID) || QuestSettings.INSTANCE.getProperty(NativeProps.EDIT_MODE))
+		{
+			int done = 0;
+			boolean update = false;
+            
+            ParticipantInfo partInfo = new ParticipantInfo(player);
+            DBEntry<IQuest> dbe = new DBEntry<>(questID, this);
+			
+			for(DBEntry<ITask> entry : tasks.getEntries())
+			{
+				if(!entry.getValue().isComplete(playerID))
+				{
+					entry.getValue().detect(partInfo, dbe);
+					
+					if(entry.getValue().isComplete(playerID))
+					{
+						done++;
+						update = true;
+					}
+				} else
+				{
+					done++;
+				}
+			}
+			// Note: Tasks can mark the quest dirty themselves if progress changed but hasn't fully completed.
+			if(tasks.size() <= 0 || qInfo.getProperty(NativeProps.LOGIC_TASK).getResult(done, tasks.size()))
+			{
+			    // State won't be auto updated in edit mode so we force change it here and mark it for re-sync
+				if(QuestSettings.INSTANCE.getProperty(NativeProps.EDIT_MODE)) setComplete(playerID, System.currentTimeMillis());
+				qc.markQuestDirty(questID);
+			} else if(update && qInfo.getProperty(NativeProps.SIMULTANEOUS))
+			{
+				resetUser(playerID, false);
+				qc.markQuestDirty(questID);
+			} else if(update)
+			{
+				qc.markQuestDirty(questID);
+			}
+		}
+	}
+	
+	@Override
 	public boolean hasClaimed(UUID uuid)
 	{
 		if(rewards.size() <= 0) return true;
@@ -96,6 +188,125 @@ public class QuestInstance implements IQuest
     
             NBTTagCompound entry = getCompletionInfo(uuid);
             return entry != null && entry.getBoolean("claimed");
+        }
+	}
+	
+	@Override
+	public boolean canClaim(EntityPlayer player)
+	{
+	    UUID pID = QuestingAPI.getQuestingUUID(player);
+		NBTTagCompound entry = getCompletionInfo(pID);
+		
+		if(entry == null || hasClaimed(pID) || canSubmit(player) || isClaiming(pID))
+		{
+			return false;
+		} else
+		{
+		    DBEntry<IQuest> dbe = new DBEntry<>(QuestDatabase.INSTANCE.getID(this), this);
+			for(DBEntry<IReward> rew : rewards.getEntries())
+			{
+				if(!rew.getValue().canClaim(player, dbe))
+				{
+					return false;
+				}
+			}
+		}
+		
+		return true;
+	}
+	
+	@Override
+	public void claimReward(EntityPlayer player)
+	{
+        int questID = QuestDatabase.INSTANCE.getID(this);
+        DBEntry<IQuest> dbe = new DBEntry<>(questID, this);
+		UUID pID = QuestingAPI.getQuestingUUID(player);
+        // A reward that is shared by everyone is claimed under one key, so that two players can not both be in it
+        UUID key = qInfo.getProperty(NativeProps.GLOBAL) && !qInfo.getProperty(NativeProps.GLOBAL_SHARE) ? new UUID(0L, 0L) : pID;
+
+        /*
+         * The original hands out the rewards and only then marks them as claimed, and callers check canClaim first.
+         * That is kept: a claim still ends with the rewards given and the quest marked. But a second claim must never
+         * pay again, whether it comes from another thread, from inside a reward (a command can claim), or after a reward
+         * threw half way through. So this player is held in "claiming" while rewards are given, canClaim refuses held
+         * players, and the quest is marked as claimed even if a reward fails. The other rewards are still given.
+         */
+        synchronized(completeUsers)
+        {
+            if(claiming.contains(key) || !canClaim(player)) return;
+            claiming.add(key);
+        }
+
+        try
+        {
+            for(DBEntry<IReward> rew : rewards.getEntries())
+            {
+                try
+                {
+                    rew.getValue().claimReward(player, dbe);
+                } catch(Exception e)
+                {
+                    BetterQuesting.logger.log(Level.ERROR, "A reward of quest " + questID + " failed. The quest counts as claimed.", e);
+                }
+            }
+        } finally
+        {
+            synchronized(completeUsers)
+            {
+                NBTTagCompound entry = getCompletionInfo(pID);
+
+                if(entry == null)
+                {
+                    entry = new NBTTagCompound();
+                    this.completeUsers.put(pID, entry);
+                }
+
+                entry.setBoolean("claimed", true);
+                entry.setLong("timestamp", System.currentTimeMillis());
+                claiming.remove(key);
+            }
+
+            player.questCache.markQuestDirty(questID);
+        }
+	}
+	
+	private boolean isClaiming(UUID uuid)
+	{
+        synchronized(completeUsers)
+        {
+            return claiming.contains(uuid) || claiming.contains(new UUID(0L, 0L));
+        }
+	}
+
+	@Override
+	public boolean canSubmit(@Nonnull EntityPlayer player)
+	{
+		UUID playerID = QuestingAPI.getQuestingUUID(player);
+		
+		synchronized(completeUsers)
+        {
+            NBTTagCompound entry = this.getCompletionInfo(playerID);
+            if(entry == null) return true;
+            
+            if(!entry.getBoolean("claimed") && getProperty(NativeProps.REPEAT_TIME) >= 0) // Complete but repeatable
+            {
+                if(tasks.size() <= 0) return true;
+        
+                int done = 0;
+        
+                for(DBEntry<ITask> tsk : tasks.getEntries())
+                {
+                    if(tsk.getValue().isComplete(playerID))
+                    {
+                        done += 1;
+                    }
+                }
+        
+                return !qInfo.getProperty(NativeProps.LOGIC_TASK).getResult(done, tasks.size());
+            } else
+            {
+                return false;
+            }
         }
 	}
 	

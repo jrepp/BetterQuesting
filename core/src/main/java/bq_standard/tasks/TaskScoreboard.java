@@ -1,19 +1,25 @@
 package bq_standard.tasks;
 
 import betterquesting.api.questing.tasks.ITask;
-
+import java.util.UUID;
+import java.util.Collections;
+import betterquesting.api.questing.IQuest;
+import betterquesting.api2.storage.DBEntry;
+import betterquesting.api2.utils.ParticipantInfo;
 import bq_standard.core.BQ_Standard;
 import bq_standard.tasks.factory.FactoryTaskScoreboard;
+import betterquesting.compat.EntityPlayer;
 import betterquesting.compat.nbt.NBTTagCompound;
 import betterquesting.compat.nbt.NBTTagList;
 import betterquesting.compat.nbt.NBTTagString;
 import betterquesting.compat.mc.ResourceLocation;
 import betterquesting.compat.log.Level;
 
+import betterquesting.compat.annotation.Nonnull;
 import betterquesting.compat.annotation.Nullable;
 import java.util.*;
 
-public class TaskScoreboard implements ITask
+public class TaskScoreboard implements ITask, ITaskTickable
 {
 	private final Set<UUID> completeUsers = new TreeSet<>();
 	public String scoreName = "Score";
@@ -59,7 +65,26 @@ public class TaskScoreboard implements ITask
             completeUsers.remove(uuid);
         }
 	}
+
+	@Override
+	public void tickTask(@Nonnull ParticipantInfo pInfo, DBEntry<IQuest> quest)
+	{
+		if(pInfo.PLAYER.ticksExisted%20 == 0) detect(pInfo, quest); // Auto-detect once per second
+	}
 	
+	@Override
+	public void detect(@Nonnull ParticipantInfo pInfo, DBEntry<IQuest> quest)
+	{
+		Integer points = pInfo.PLAYER.getScore(scoreName, type, scoreDisp);
+		if(points == null) return;
+		
+		if(operation.checkValues(points, target))
+		{
+		    setComplete(pInfo.UUID);
+		    pInfo.markDirty(Collections.singletonList(quest.getID()));
+		}
+    }
+
 	@Override
 	public NBTTagCompound writeToNBT(NBTTagCompound nbt)
 	{

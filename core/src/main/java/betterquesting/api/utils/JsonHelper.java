@@ -149,6 +149,11 @@ public class JsonHelper
 		return nbt;
 	}
 
+    /**
+     * @return the file's content, or an empty object if there is no file
+     * @throws UnreadableFileException if there is a file and it can not be read. The original backed it up and carried on
+     * with nothing, which the next save then wrote over it.
+     */
     public static JsonObject ReadFromFile(File file)
     {
         if(file == null || !file.exists()) return new JsonObject();
@@ -156,82 +161,45 @@ public class JsonHelper
         // NOTE: These are now split due to an edge case in the previous implementation where resource leaking can occur should the outer constructor fail
         try(FileInputStream fis = new FileInputStream(file); InputStreamReader fr = new InputStreamReader(fis, StandardCharsets.UTF_8))
         {
-            return GSON.fromJson(fr, JsonObject.class);
+            JsonObject json = GSON.fromJson(fr, JsonObject.class);
+            if(json == null) throw new UnreadableFileException(file, "it is empty", null);
+            return json;
+        } catch(UnreadableFileException e)
+        {
+            throw e;
         } catch(Exception e)
         {
-            QuestingAPI.getLogger().log(Level.ERROR, "An error occured while loading JSON from file:", e);
-
-            int i = 0;
-            File bkup = new File(file.getParent(), "malformed_" + file.getName() + i + ".json");
-
-            while(bkup.exists())
-            {
-                bkup = new File(file.getParent(), "malformed_" + file.getName() + (++i) + ".json");
-            }
-
-            QuestingAPI.getLogger().log(Level.ERROR, "Creating backup at: " + bkup.getAbsolutePath());
-            CopyPaste(file, bkup);
-
-            return new JsonObject(); // Just a safety measure against NPEs
+            throw new UnreadableFileException(file, "it is not a JSON object", e);
         }
     }
 
-    @SuppressWarnings("ResultOfMethodCallIgnored")
+    /** Writes a temporary file beside the target, then moves it over in one step. The target is never half written. */
     public static void WriteToFile(File file, JsonObject jObj)
     {
         final File tmp = new File(file.getAbsolutePath() + ".tmp");
 
         try
         {
-            if(tmp.exists())
+            if(tmp.getParentFile() != null) Files.createDirectories(tmp.getParentFile().toPath());
+
+            try(FileOutputStream fos = new FileOutputStream(tmp); OutputStreamWriter fw = new OutputStreamWriter(fos, StandardCharsets.UTF_8))
             {
-                tmp.delete();
-            } else if(tmp.getParentFile() != null)
-            {
-                tmp.getParentFile().mkdirs();
+                GSON.toJson(jObj, fw);
+                fw.flush();
+                fos.getFD().sync();
             }
 
-            tmp.createNewFile();
-        } catch(Exception e)
-        {
-            QuestingAPI.getLogger().error("An error occured while saving JSON to file (Directory setup):", e);
-            return;
-        }
-
-        // NOTE: These are now split due to an edge case in the previous implementation where resource leaking can occur should the outer constructor fail
-        try(FileOutputStream fos = new FileOutputStream(tmp); OutputStreamWriter fw = new OutputStreamWriter(fos, StandardCharsets.UTF_8))
-        {
-            // Attempt writing
-            GSON.toJson(jObj, fw);
-            fw.flush();
-        } catch(Exception e)
-        {
-            QuestingAPI.getLogger().error("An error occured while saving JSON to file (File write):", e);
-            return;
-        }
-
-        // NOTE: These are now split due to an edge case in the previous implementation where resource leaking can occur should the outer constructor fail
-        try(FileInputStream fis = new FileInputStream(tmp); InputStreamReader fr = new InputStreamReader(fis, StandardCharsets.UTF_8))
-        {
             // Readback what we wrote to validate it
-            GSON.fromJson(fr, JsonObject.class);
-        } catch(Exception e)
-        {
-            QuestingAPI.getLogger().error("An error occured while saving JSON to file (Validation check):", e);
-            return;
-        }
+            ReadFromFile(tmp);
 
-        try
-        {
-            if(file.exists()) file.delete();
-            tmp.renameTo(file);
+            Files.move(tmp.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch(Exception e)
         {
-            QuestingAPI.getLogger().error("An error occured while saving JSON to file (Temp copy):", e);
+            QuestingAPI.getLogger().log(Level.ERROR, "An error occured while saving JSON to file " + file.getName() + ". It is left as it was.", e);
         }
     }
 
-    /**
+        /**
      * Converts a JsonObject to an ItemStack. Unlike the original, no item registry is asked and no placeholder is
      * made: the id is kept as it is, whether or not the item still exists.
      */

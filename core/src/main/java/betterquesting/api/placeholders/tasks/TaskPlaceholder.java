@@ -1,6 +1,9 @@
 package betterquesting.api.placeholders.tasks;
 
+import betterquesting.api.questing.IQuest;
 import betterquesting.api.questing.tasks.ITask;
+import betterquesting.api2.storage.DBEntry;
+import betterquesting.api2.utils.ParticipantInfo;
 import betterquesting.compat.nbt.NBTTagCompound;
 import betterquesting.compat.mc.ResourceLocation;
 
@@ -68,6 +71,11 @@ public class TaskPlaceholder implements ITask
 	public ResourceLocation getFactoryID()
 	{
 		return FactoryTaskPlaceholder.INSTANCE.getRegistryName();
+	}
+	
+	@Override
+	public void detect(ParticipantInfo participant, DBEntry<IQuest> quest)
+	{
 	}
 	
 	@Override

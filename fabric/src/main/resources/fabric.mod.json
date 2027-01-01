@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "id": "betterquesting",
+  "version": "3.5.329",
+  "name": "Better Questing",
+  "description": "A server side port of Better Questing and its Standard Expansion",
+  "environment": "*",
+  "license": "MIT",
+  "entrypoints": {
+    "main": ["betterquesting.fabric.BetterQuestingMod"]
+  },
+  "mixins": ["betterquesting.mixins.json"],
+  "depends": {
+    "minecraft": "1.20.4",
+    "fabricloader": ">=0.15.11",
+    "fabric-api": "*",
+    "java": ">=17"
+  }
+}

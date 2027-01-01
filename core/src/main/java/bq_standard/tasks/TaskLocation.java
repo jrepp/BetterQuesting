@@ -1,19 +1,26 @@
 package bq_standard.tasks;
 
 import betterquesting.api.questing.tasks.ITask;
-
+import java.util.UUID;
+import java.util.Collections;
+import betterquesting.api.questing.IQuest;
+import betterquesting.api2.storage.DBEntry;
+import betterquesting.api2.utils.ParticipantInfo;
 import bq_standard.core.BQ_Standard;
 import bq_standard.tasks.factory.FactoryTaskLocation;
+import betterquesting.compat.EntityPlayer;
 import betterquesting.compat.nbt.NBTTagCompound;
 import betterquesting.compat.nbt.NBTTagList;
 import betterquesting.compat.nbt.NBTTagString;
 import betterquesting.compat.mc.ResourceLocation;
+import betterquesting.compat.mc.StringUtils;
 import betterquesting.compat.log.Level;
 
+import betterquesting.compat.annotation.Nonnull;
 import betterquesting.compat.annotation.Nullable;
 import java.util.*;
 
-public class TaskLocation implements ITask
+public class TaskLocation implements ITask, ITaskTickable
 {
 	private final Set<UUID> completeUsers = new TreeSet<>();
 	public String name = "New Location";
@@ -64,7 +71,66 @@ public class TaskLocation implements ITask
             completeUsers.remove(uuid);
         }
 	}
+
+	@Override
+	public void tickTask(@Nonnull ParticipantInfo pInfo, DBEntry<IQuest> quest)
+	{
+		if(pInfo.PLAYER.ticksExisted%100 == 0) internalDetect(pInfo, quest);
+	}
 	
+	@Override
+	public void detect(@Nonnull ParticipantInfo pInfo, DBEntry<IQuest> quest)
+	{
+		internalDetect(pInfo, quest);
+	}
+	
+	private void internalDetect(@Nonnull ParticipantInfo pInfo, DBEntry<IQuest> quest)
+    {
+		EntityPlayer player = pInfo.PLAYER;
+		if(!player.isEntityAlive()) return;
+		
+		boolean flag = false;
+		
+		if(player.getDimension() == dim && (range <= 0 || getDistance(player) <= range))
+		{
+		    if(!StringUtils.isNullOrEmpty(biome) && !player.isInBiome(biome))
+            {
+                if(!invert) return;
+            } else if(!StringUtils.isNullOrEmpty(structure) && !player.isInsideStructure(structure))
+            {
+                if(!invert) return;
+            } else if(visible && range > 0) // Do not do ray casting with infinite range!
+			{
+				if(player.canSee(x, y, z))
+				{
+					flag = true;
+				}
+			} else
+			{
+				flag = true;
+			}
+		}
+		
+		if(flag != invert)
+        {
+            pInfo.ALL_UUIDS.forEach((uuid) -> {
+                if(!isComplete(uuid)) setComplete(uuid);
+            });
+            pInfo.markDirtyParty(Collections.singletonList(quest.getID()));
+        }
+    }
+	
+	private double getDistance(EntityPlayer player)
+    {
+        if(!taxiCab)
+        {
+            double dx = player.getPosX() - x, dy = player.getPosY() - y, dz = player.getPosZ() - z;
+            return Math.sqrt(dx * dx + dy * dy + dz * dz);
+        }
+        
+        return Math.abs(Math.floor(player.getPosX()) - x) + Math.abs(Math.floor(player.getPosY()) - y) + Math.abs(Math.floor(player.getPosZ()) - z);
+    }
+
 	@Override
 	public NBTTagCompound writeToNBT(NBTTagCompound nbt)
 	{

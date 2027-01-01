@@ -10,6 +10,8 @@ import betterquesting.compat.nbt.NBTTagString;
  */
 public class ItemStack
 {
+    public static final ItemStack EMPTY = new ItemStack(Items.AIR, 0, 0);
+
     private final NBTBase id;
     private int count;
     private int itemDamage;
@@ -52,6 +54,28 @@ public class ItemStack
     {
         ItemStack stack = new ItemStack(id.copy(), count, itemDamage, capNBT == null ? null : capNBT.copy());
         stack.stackTagCompound = stackTagCompound == null ? null : stackTagCompound.copy();
+        return stack;
+    }
+
+    public Item getItem()
+    {
+        return new Item(id instanceof NBTTagString ? ((NBTTagString)id).getString() : id.toString());
+    }
+
+    public boolean isEmpty()
+    {
+        return count <= 0 || getItem().equals(Items.AIR);
+    }
+
+    public void shrink(int amount) { count -= amount; }
+    public void grow(int amount) { count += amount; }
+
+    public ItemStack splitStack(int amount)
+    {
+        int n = Math.min(amount, count);
+        ItemStack stack = copy();
+        stack.setCount(n);
+        shrink(n);
         return stack;
     }
 

@@ -1,11 +1,14 @@
 package betterquesting.questing.party;
 
+import betterquesting.network.handlers.NetInviteSync;
 import betterquesting.api.enums.EnumPartyStatus;
 import betterquesting.api.questing.party.IParty;
 import betterquesting.api2.storage.INBTPartial;
 import betterquesting.core.BetterQuesting;
+import betterquesting.compat.EntityPlayer;
 import betterquesting.compat.nbt.NBTTagCompound;
 import betterquesting.compat.nbt.NBTTagList;
+import betterquesting.compat.MinecraftServer;
 
 import betterquesting.compat.annotation.Nonnull;
 import betterquesting.compat.annotation.Nullable;
@@ -73,6 +76,37 @@ public class PartyInvitations implements INBTPartial<NBTTagList, UUID>
 	public synchronized void purgeInvites(int partyID)
     {
         invites.values().forEach((value) -> value.remove(partyID));
+    }
+    
+    public synchronized void cleanExpired()
+    {
+        MinecraftServer server = MinecraftServer.getInstance();
+        Iterator<Entry<UUID,HashMap<Integer,Long>>> iterA = invites.entrySet().iterator();
+        while(iterA.hasNext())
+        {
+            Entry<UUID,HashMap<Integer,Long>> userInvites = iterA.next();
+            
+            List<Integer> revoked = new ArrayList<>();
+            Iterator<Entry<Integer,Long>> iterB = userInvites.getValue().entrySet().iterator();
+            while(iterB.hasNext())
+            {
+                Entry<Integer,Long> entry = iterB.next();
+                if(entry.getValue() < System.currentTimeMillis())
+                {
+                    revoked.add(entry.getKey());
+                    iterB.remove();
+                }
+            }
+            EntityPlayer player = server == null ? null : server.getPlayerByUUID(userInvites.getKey());
+            //noinspection ConstantConditions
+            if(player != null && revoked.size() >= 0)
+            {
+                int[] revAry = new int[revoked.size()];
+                for(int i = 0; i < revoked.size(); i++) revAry[i] = revoked.get(i);
+                NetInviteSync.sendRevoked(player, revAry); // Normally I avoid including networking calls into the database...
+            }
+            if(userInvites.getValue().size() <= 0) iterA.remove();
+        }
     }
     
     public synchronized void reset()

@@ -1,14 +1,25 @@
 package bq_standard.tasks;
 
+import betterquesting.compat.Entity;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.Collections;
+import betterquesting.api.questing.IQuest;
 import betterquesting.api.questing.tasks.ITask;
+import betterquesting.api.utils.ItemComparison;
+import betterquesting.api2.storage.DBEntry;
+import betterquesting.api2.utils.ParticipantInfo;
 import bq_standard.core.BQ_Standard;
 import bq_standard.tasks.factory.FactoryTaskTame;
 import betterquesting.compat.nbt.NBTTagCompound;
 import betterquesting.compat.nbt.NBTTagList;
 import betterquesting.compat.nbt.NBTTagString;
 import betterquesting.compat.mc.ResourceLocation;
+import betterquesting.compat.mc.Tuple;
 import betterquesting.compat.log.Level;
 
+import betterquesting.compat.annotation.Nonnull;
 import betterquesting.compat.annotation.Nullable;
 import java.util.*;
 
@@ -38,6 +49,10 @@ public class TaskTame implements ITask
         return FactoryTaskTame.INSTANCE.getRegistryName();
     }
     
+
+	
+
+	
 	@Override
 	public boolean isComplete(UUID uuid)
 	{
@@ -63,7 +78,50 @@ public class TaskTame implements ITask
             userProgress.remove(uuid);
         }
     }
- 
+
+	@Override
+	public void detect(ParticipantInfo pInfo, DBEntry<IQuest> quest)
+	{
+        final List<Tuple<UUID, Integer>> progress = getBulkProgress(pInfo.ALL_UUIDS);
+        int prev = completeUsers.size();
+        
+        progress.forEach((value) -> {
+            if(value.getSecond() >= required) setComplete(value.getFirst());
+        });
+        
+		if(prev != completeUsers.size()) pInfo.markDirtyParty(Collections.singletonList(quest.getID()));
+	}
+	
+	public void onAnimalTamed(ParticipantInfo pInfo, DBEntry<IQuest> quest, @Nonnull Entity entity)
+	{
+		if(!entity.isType(idName, subtypes)) return;
+		
+		if(!ignoreNBT && !ItemComparison.CompareNBTTag(targetTags, entity.writeToNBT(), true)) return;
+		
+        final List<Tuple<UUID, Integer>> progress = getBulkProgress(pInfo.ALL_UUIDS);
+        
+        progress.forEach((value) -> {
+            if(isComplete(value.getFirst())) return;
+            int np = Math.min(required, value.getSecond() + 1);
+            setUserProgress(value.getFirst(), np);
+            if(np >= required) setComplete(value.getFirst());
+        });
+        
+		pInfo.markDirtyParty(Collections.singletonList(quest.getID()));
+	}
+
+	private void setUserProgress(UUID uuid, int progress)
+	{
+		userProgress.put(uuid, progress);
+	}
+
+	private List<Tuple<UUID, Integer>> getBulkProgress(@Nonnull List<UUID> uuids)
+    {
+        List<Tuple<UUID, Integer>> list = new ArrayList<>();
+        uuids.forEach((key) -> list.add(new Tuple<>(key, getUsersProgress(key))));
+        return list;
+    }
+
 	@Override
 	public NBTTagCompound writeToNBT(NBTTagCompound json)
 	{
@@ -160,10 +218,13 @@ public class TaskTame implements ITask
 		return nbt;
 	}
 	
+
+	
 	public int getUsersProgress(UUID uuid)
 	{
         Integer n = userProgress.get(uuid);
         return n == null? 0 : n;
 	}
 	
+
 }

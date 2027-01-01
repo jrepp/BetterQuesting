@@ -1,10 +1,14 @@
 package bq_standard.rewards;
 
+import betterquesting.compat.ItemResolver;
+import betterquesting.api.questing.IQuest;
 import betterquesting.api.questing.rewards.IReward;
 import betterquesting.api.utils.BigItemStack;
 import betterquesting.api.utils.JsonHelper;
+import betterquesting.api2.storage.DBEntry;
 import bq_standard.core.BQ_Standard;
 import bq_standard.rewards.factory.FactoryRewardItem;
+import betterquesting.compat.EntityPlayer;
 import betterquesting.compat.nbt.NBTTagCompound;
 import betterquesting.compat.nbt.NBTTagList;
 import betterquesting.compat.mc.ResourceLocation;
@@ -29,6 +33,32 @@ public class RewardItem implements IReward
 		return "bq_standard.reward.item";
 	}
 	
+	@Override
+	public boolean canClaim(EntityPlayer player, DBEntry<IQuest> quest)
+	{
+		return getRefusal(player, quest) == null;
+	}
+	
+	@Override
+	public String getRefusal(EntityPlayer player, DBEntry<IQuest> quest)
+	{
+		for(BigItemStack r : items)
+		{
+			if(ItemResolver.getInstance().resolve(r.getBaseStack()).isEmpty()) return "betterquesting.refuse.unknown_item";
+		}
+		
+		return null;
+	}
+
+	@Override
+	public void claimReward(EntityPlayer player, DBEntry<IQuest> quest)
+	{
+		for(BigItemStack r : items)
+		{
+			GiveItems.give(player, r);
+		}
+	}
+
 	@Override
 	public void readFromNBT(NBTTagCompound nbt)
 	{

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "betterquesting_gametest",
+  "version": "3.5.329",
+  "name": "Better Questing tests",
+  "environment": "*",
+  "entrypoints": {
+    "fabric-gametest": ["betterquesting.gametest.QuestGameTests"]
+  },
+  "depends": {
+    "betterquesting": "*"
+  }
+}

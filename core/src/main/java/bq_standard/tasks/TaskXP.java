@@ -1,7 +1,12 @@
 package bq_standard.tasks;
 
 import betterquesting.api.questing.tasks.ITask;
-
+import java.util.UUID;
+import java.util.Collections;
+import betterquesting.api.questing.IQuest;
+import betterquesting.api2.storage.DBEntry;
+import betterquesting.api2.utils.ParticipantInfo;
+import bq_standard.XPHelper;
 import bq_standard.core.BQ_Standard;
 import bq_standard.tasks.factory.FactoryTaskXP;
 import betterquesting.compat.nbt.NBTTagCompound;
@@ -10,10 +15,11 @@ import betterquesting.compat.nbt.NBTTagString;
 import betterquesting.compat.mc.ResourceLocation;
 import betterquesting.compat.log.Level;
 
+import betterquesting.compat.annotation.Nonnull;
 import betterquesting.compat.annotation.Nullable;
 import java.util.*;
 
-public class TaskXP implements ITask
+public class TaskXP implements ITask, ITaskTickable
 {
 	private final Set<UUID> completeUsers = new TreeSet<>();
 	private final HashMap<UUID, Long> userProgress = new HashMap<>();
@@ -39,12 +45,80 @@ public class TaskXP implements ITask
 		completeUsers.add(uuid);
 	}
 	
+
+	
+
+	
 	@Override
 	public String getUnlocalisedName()
 	{
 		return "bq_standard.task.xp";
 	}
+
+	@Override
+	public void tickTask(@Nonnull ParticipantInfo pInfo, DBEntry<IQuest> quest)
+	{
+	    if(consume || pInfo.PLAYER.ticksExisted%60 != 0) return; // Every 3 seconds
+        
+        long curProg = getUsersProgress(pInfo.UUID);
+        long nxtProg = XPHelper.getPlayerXP(pInfo.PLAYER);
+        
+        if(curProg != nxtProg)
+        {
+            setUserProgress(pInfo.UUID, XPHelper.getPlayerXP(pInfo.PLAYER));
+            pInfo.markDirty(Collections.singletonList(quest.getID()));
+        }
+        
+        long rawXP = levels? XPHelper.getLevelXP(amount) : amount;
+        long totalXP = getUsersProgress(pInfo.UUID);
+        
+        if(totalXP >= rawXP) setComplete(pInfo.UUID);
+	}
 	
+	@Override
+	public void detect(ParticipantInfo pInfo, DBEntry<IQuest> quest)
+	{
+		if(isComplete(pInfo.UUID)) return;
+		
+		long progress = getUsersProgress(pInfo.UUID);
+		long rawXP = levels? XPHelper.getLevelXP(amount) : amount;
+		long plrXP = XPHelper.getPlayerXP(pInfo.PLAYER);
+		long remaining = rawXP - progress;
+		long cost = Math.min(remaining, plrXP);
+		
+		boolean changed = false;
+		
+		if(consume && cost != 0)
+        {
+            progress += cost;
+            setUserProgress(pInfo.UUID, progress);
+            XPHelper.addXP(pInfo.PLAYER, -cost);
+            changed = true;
+		} else if(!consume && progress != plrXP)
+        {
+            setUserProgress(pInfo.UUID, plrXP);
+            changed = true;
+        }
+		
+		long totalXP = getUsersProgress(pInfo.UUID);
+		
+		if(totalXP >= rawXP)
+        {
+            setComplete(pInfo.UUID);
+            changed = true;
+        }
+		
+		if(changed) // Needs to be here because even if no additional progress was added, a party memeber may have completed the task anyway
+        {
+            pInfo.markDirty(Collections.singletonList(quest.getID()));
+        }
+	}
+	
+	private void setUserProgress(UUID uuid, long progress)
+	{
+		userProgress.put(uuid, progress);
+	}
+
 	@Override
 	public NBTTagCompound writeToNBT(NBTTagCompound json)
 	{
@@ -149,6 +223,8 @@ public class TaskXP implements ITask
             userProgress.remove(uuid);
         }
 	}
+	
+
 	
 	public long getUsersProgress(UUID uuid)
 	{

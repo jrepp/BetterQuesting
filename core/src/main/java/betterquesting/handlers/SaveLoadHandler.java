@@ -1,5 +1,6 @@
 package betterquesting.handlers;
 
+import betterquesting.api.utils.UnreadableFileException;
 import betterquesting.api.properties.NativeProps;
 import betterquesting.api.storage.BQ_Settings;
 import betterquesting.api.utils.JsonHelper;
@@ -24,6 +25,7 @@ public class SaveLoadHandler
 
     private boolean hasUpdate = false;
     private boolean isDirty = false;
+    private boolean loaded = false;
 
     public boolean hasUpdate()
     {
@@ -44,6 +46,26 @@ public class SaveLoadHandler
      * @param rootDir the world directory, which holds the "betterquesting" folder. The original took the server.
      */
     public void loadDatabases(File rootDir)
+    {
+        unloadDatabases();
+
+        try
+        {
+            readDatabases(rootDir);
+            loaded = true;
+        } catch(RuntimeException e)
+        {
+            unloadDatabases(); // So that nothing half read can be saved
+            throw e;
+        }
+    }
+
+    public boolean isLoaded()
+    {
+        return loaded;
+    }
+
+    private void readDatabases(File rootDir)
     {
         QuestSettings.INSTANCE.reset();
         QuestDatabase.INSTANCE.reset();
@@ -80,7 +102,7 @@ public class SaveLoadHandler
             packName = tmpSettings.getProperty(NativeProps.PACK_NAME);
         }
 
-        JsonObject j1 = JsonHelper.ReadFromFile(fileDatabase);
+        JsonObject j1 = read(fileDatabase, "questDatabase");
 
         NBTTagCompound nbt1 = NBTConverter.JSONtoNBT_Object(j1, new NBTTagCompound(), true);
 
@@ -119,27 +141,27 @@ public class SaveLoadHandler
 
         // === PROGRESS ===
 
-        JsonObject j2 = JsonHelper.ReadFromFile(fileProgress);
+        JsonObject j2 = read(fileProgress, "questProgress");
         NBTTagCompound nbt2 = NBTConverter.JSONtoNBT_Object(j2, new NBTTagCompound(), true);
         QuestDatabase.INSTANCE.readProgressFromNBT(nbt2.getTagList("questProgress", 10), false);
 
         // === PARTIES ===
 
-        JsonObject j3 = JsonHelper.ReadFromFile(fileParties);
+        JsonObject j3 = read(fileParties, "parties");
 
         NBTTagCompound nbt3 = NBTConverter.JSONtoNBT_Object(j3, new NBTTagCompound(), true);
         PartyManager.INSTANCE.readFromNBT(nbt3.getTagList("parties", 10), false);
 
         // === NAMES ===
 
-        JsonObject j4 = JsonHelper.ReadFromFile(fileNames);
+        JsonObject j4 = read(fileNames, "nameCache");
 
         NBTTagCompound nbt4 = NBTConverter.JSONtoNBT_Object(j4, new NBTTagCompound(), true);
         NameCache.INSTANCE.readFromNBT(nbt4.getTagList("nameCache", 10), false);
 
         // === LIVES ===
 
-        JsonObject j5 = JsonHelper.ReadFromFile(fileLives);
+        JsonObject j5 = read(fileLives, "lifeDatabase");
 
         NBTTagCompound nbt5 = NBTConverter.JSONtoNBT_Object(j5, new NBTTagCompound(), true);
         LifeDatabase.INSTANCE.readFromNBT(nbt5.getCompoundTag("lifeDatabase"), false);
@@ -150,8 +172,24 @@ public class SaveLoadHandler
         BetterQuesting.logger.info("Loaded " + NameCache.INSTANCE.size() + " names");
     }
 
+    // Valid JSON that is not what the file should hold would also be lost by the next save
+    private static JsonObject read(File file, String section)
+    {
+        JsonObject json = JsonHelper.ReadFromFile(file);
+
+        if(file.exists() && json.keySet().stream().noneMatch((key) -> key.equals(section) || key.startsWith(section + ":")))
+        {
+            throw new UnreadableFileException(file, "it has no \"" + section + "\" section", null);
+        }
+
+        return json;
+    }
+
+    /** Does nothing unless the databases were loaded completely. */
     public void saveDatabases()
     {
+        if(!loaded) return;
+
         // === CONFIG ===
 
         if(isDirty || QuestSettings.INSTANCE.getProperty(NativeProps.EDIT_MODE))
@@ -200,6 +238,7 @@ public class SaveLoadHandler
         BQ_Settings.curWorldDir = null;
         hasUpdate = false;
         isDirty = false;
+        loaded = false;
 
         QuestSettings.INSTANCE.reset();
         QuestDatabase.INSTANCE.reset();

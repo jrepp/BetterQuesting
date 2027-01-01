@@ -1,6 +1,9 @@
 package bq_standard.tasks;
 
+import betterquesting.api.questing.IQuest;
 import betterquesting.api.questing.tasks.ITask;
+import betterquesting.api2.storage.DBEntry;
+import betterquesting.api2.utils.ParticipantInfo;
 import bq_standard.core.BQ_Standard;
 import bq_standard.tasks.factory.FactoryTaskTrigger;
 import com.google.gson.Gson;
@@ -69,6 +72,11 @@ public class TaskTrigger implements ITask
         return FactoryTaskTrigger.INSTANCE.getRegistryName();
     }
     
+    @Override
+    public void detect(ParticipantInfo pInfo, DBEntry<IQuest> quest)
+    {
+    }
+	
 	@Override
 	public boolean isComplete(UUID uuid)
 	{

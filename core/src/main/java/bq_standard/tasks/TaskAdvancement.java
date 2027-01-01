@@ -1,8 +1,15 @@
 package bq_standard.tasks;
 
+import betterquesting.compat.annotation.Nonnull;
+import java.util.UUID;
+import java.util.Collections;
+import betterquesting.api.questing.IQuest;
 import betterquesting.api.questing.tasks.ITask;
+import betterquesting.api2.storage.DBEntry;
+import betterquesting.api2.utils.ParticipantInfo;
 import bq_standard.core.BQ_Standard;
 import bq_standard.tasks.factory.FactoryTaskAdvancement;
+import betterquesting.compat.EntityPlayer;
 import betterquesting.compat.nbt.NBTTagCompound;
 import betterquesting.compat.nbt.NBTTagList;
 import betterquesting.compat.nbt.NBTTagString;
@@ -29,6 +36,10 @@ public class TaskAdvancement implements ITask
     {
         return FactoryTaskAdvancement.INSTANCE.getRegistryName();
     }
+    
+
+    
+
     
     @Override
     public boolean isComplete(UUID uuid)
@@ -84,7 +95,21 @@ public class TaskAdvancement implements ITask
 			}
 		}
     }
+
+    public void onAdvancementGet(DBEntry<IQuest> quest, ParticipantInfo pInfo, String advancement)
+    {
+        if(advancement == null || advID == null || !advID.toString().equals(advancement)) return;
+        detect(pInfo, quest);
+    }
     
+    @Override
+    public void detect(ParticipantInfo pInfo, DBEntry<IQuest> quest)
+    {
+        if(advID == null || !pInfo.PLAYER.hasAdvancement(advID.toString())) return;
+        setComplete(pInfo.UUID);
+        pInfo.markDirty(Collections.singletonList(quest.getID()));
+    }
+
     @Override
     public NBTTagCompound writeToNBT(NBTTagCompound nbt)
     {

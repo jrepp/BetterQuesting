@@ -1,8 +1,10 @@
 package betterquesting.storage;
 
 import betterquesting.api.storage.INameCache;
+import betterquesting.compat.EntityPlayer;
 import betterquesting.compat.nbt.NBTTagCompound;
 import betterquesting.compat.nbt.NBTTagList;
+import betterquesting.compat.MinecraftServer;
 
 import betterquesting.compat.annotation.Nonnull;
 import betterquesting.compat.annotation.Nullable;
@@ -15,6 +17,25 @@ public final class NameCache implements INameCache
 	
     // TODO: Label known names as offline/online and convert accordingly?
 	private final HashMap<UUID,NBTTagCompound> cache = new HashMap<>();
+	
+	@Override
+    public synchronized boolean updateName(@Nonnull EntityPlayer player)
+    {
+        NBTTagCompound tag = cache.computeIfAbsent(player.getUniqueID(), (key) -> new NBTTagCompound());
+        
+        String name = player.getName();
+        boolean isOP = player.isOp();
+        
+        if(!tag.getString("name").equals(name) || tag.getBoolean("isOP") != isOP)
+        {
+            tag.setString("name", name);
+            tag.setBoolean("isOP", isOP);
+            nameCache = null;
+            return true;
+        }
+        
+        return false;
+    }
 	
 	@Override
 	public synchronized String getName(@Nonnull UUID uuid)
