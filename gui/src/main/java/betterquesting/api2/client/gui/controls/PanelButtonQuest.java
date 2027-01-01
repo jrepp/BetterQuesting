@@ -31,6 +31,7 @@ public class PanelButtonQuest extends PanelButtonStorage<DBEntry<IQuest>>
 {
     public final GuiRectangle rect;
     public final UUID player;
+    private IGuiTexture mark = null;
     
     public PanelButtonQuest(GuiRectangle rect, int id, String txt, DBEntry<IQuest> value)
     {
@@ -50,18 +51,22 @@ public class PanelButtonQuest extends PanelButtonStorage<DBEntry<IQuest>>
                 txFrame = main ? PresetTexture.QUEST_MAIN_0.getTexture() : PresetTexture.QUEST_NORM_0.getTexture();
                 txIconCol = PresetColor.QUEST_ICON_LOCKED.getColor();
                 lock = true;
+                mark = PresetTexture.QUEST_MARK_0.getTexture();
                 break;
             case UNLOCKED:
                 txFrame = main ? PresetTexture.QUEST_MAIN_1.getTexture() : PresetTexture.QUEST_NORM_1.getTexture();
                 txIconCol = PresetColor.QUEST_ICON_UNLOCKED.getColor();
+                mark = PresetTexture.QUEST_MARK_1.getTexture();
                 break;
             case UNCLAIMED:
                 txFrame = main ? PresetTexture.QUEST_MAIN_2.getTexture() : PresetTexture.QUEST_NORM_2.getTexture();
                 txIconCol = PresetColor.QUEST_ICON_PENDING.getColor();
+                mark = PresetTexture.QUEST_MARK_2.getTexture();
                 break;
             case COMPLETED:
                 txFrame = main ? PresetTexture.QUEST_MAIN_3.getTexture() : PresetTexture.QUEST_NORM_3.getTexture();
                 txIconCol = PresetColor.QUEST_ICON_COMPLETE.getColor();
+                mark = PresetTexture.QUEST_MARK_3.getTexture();
                 break;
         }
         
@@ -70,6 +75,17 @@ public class PanelButtonQuest extends PanelButtonStorage<DBEntry<IQuest>>
         setIcon(new OreDictTexture(1F, value == null ? new BigItemStack(Items.NETHER_STAR) : value.getValue().getProperty(NativeProps.ICON), false, true), 4);
         //setTooltip(value == null ? Collections.emptyList() : getQuestTooltip(value.getValue(), player, value.getID()));
         setActive(!lock);
+    }
+    
+    @Override
+    public void drawPanel(int mx, int my, float partialTick)
+    {
+        super.drawPanel(mx, my, partialTick);
+        if(isActive() && rect.contains(mx, my))
+        {
+            PresetTexture.QUEST_HOVER.getTexture().drawTexture(rect.getX(), rect.getY(), rect.getWidth(), rect.getHeight(), 0F, partialTick);
+        }
+        if(mark != null) mark.drawTexture(rect.getX(), rect.getY(), rect.getWidth(), rect.getHeight(), 0F, partialTick);
     }
     
     @Override

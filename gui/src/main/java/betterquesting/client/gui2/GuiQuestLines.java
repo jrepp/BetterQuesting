@@ -1,5 +1,6 @@
 package betterquesting.client.gui2;
 
+import betterquesting.api2.client.gui.panels.content.PanelProgress;
 import betterquesting.compat.gui.QuestRules;
 import betterquesting.api.client.gui.misc.INeedsRefresh;
 import betterquesting.api.enums.EnumQuestVisibility;
@@ -72,6 +73,8 @@ public class GuiQuestLines extends GuiScreenCanvas implements IPEventListener, I
     private PanelGeneric icoChapter;
     private PanelTextBox txTitle;
     private PanelTextBox txDesc;
+    private PanelTextBox txProgress;
+    private PanelProgress barProgress;
     
     private PanelButton claimAll;
     
@@ -125,6 +128,12 @@ public class GuiQuestLines extends GuiScreenCanvas implements IPEventListener, I
         
         icoChapter = new PanelGeneric(new GuiTransform(GuiAlign.TOP_LEFT, 40, 8, 16, 16, 0), null);
         cvBackground.addPanel(icoChapter);
+        
+        txProgress = new PanelTextBox(new GuiTransform(new Vector4f(0.5F, 0F, 1F, 0F), new GuiPadding(0, 12, 104, -24), 0), "").setAlignment(2);
+        txProgress.setColor(PresetColor.TEXT_HEADER.getColor());
+        cvBackground.addPanel(txProgress);
+        barProgress = new PanelProgress(new GuiTransform(GuiAlign.TOP_RIGHT, -96, 13, 88, 6, 0), 0F);
+        cvBackground.addPanel(barProgress);
     
         cvFrame = new CanvasHoverTray(new GuiTransform(GuiAlign.FULL_BOX, new GuiPadding(40 + 150 + 24, 24, 8, 8), 0), new GuiTransform(GuiAlign.FULL_BOX, new GuiPadding(40, 24, 8, 8), 0), PresetTexture.AUX_FRAME_0.getTexture());
         cvFrame.setManualOpen(true);
@@ -373,10 +382,11 @@ public class GuiQuestLines extends GuiScreenCanvas implements IPEventListener, I
             }
             PanelButtonStorage<DBEntry<IQuestLine>> btnLine = new PanelButtonStorage<>(new GuiRectangle(16, n * 16, listW - 16, 16, 0), 1, QuestTranslation.translate(entry.getValue().getUnlocalisedName()), entry);
             btnLine.setTextAlignment(0);
-            btnLine.setActive((vis & 4) == 0 && entry.getID() != selectedLineId);
+            btnLine.setSelected(entry.getID() == selectedLineId);
+            if((vis & 4) != 0) btnLine.setActive(false);
             btnLine.setCallback((q) -> {
-                btnListRef.forEach((b) -> {if(b.getStoredValue().getID() == selectedLineId) b.setActive(true);});
-                btnLine.setActive(false);
+                btnListRef.forEach((b) -> {if(b.getStoredValue().getID() == selectedLineId) b.setSelected(false);});
+                btnLine.setSelected(true);
                 selectedLine = q.getValue();
                 selectedLineId = q.getID();
                 cvQuest.setQuestLine(q.getValue());
@@ -391,6 +401,10 @@ public class GuiQuestLines extends GuiScreenCanvas implements IPEventListener, I
                 refreshClaimAll();
             });
             cvLines.addPanel(btnLine);
+            if(PresetTexture.PROGRESS_0.isShown())
+            {
+                cvLines.addPanel(new PanelProgress(new GuiRectangle(19, n * 16 + 12, listW - 23, 2, -2), QuestProgress.of(entry.getValue(), mc.playerId()).part()));
+            }
             btnListRef.add(btnLine);
         }
         
@@ -432,8 +446,20 @@ public class GuiQuestLines extends GuiScreenCanvas implements IPEventListener, I
         refreshClaimAll();
     }
     
+    private void refreshProgress()
+    {
+        boolean shown = PresetTexture.PROGRESS_0.isShown() && selectedLine != null;
+        barProgress.setEnabled(shown);
+        txProgress.setEnabled(shown);
+        if(!shown) return;
+        QuestProgress progress = QuestProgress.of(selectedLine, mc.playerId());
+        barProgress.setProgress(progress.part());
+        txProgress.setText(progress.done + " / " + progress.total);
+    }
+    
     private void refreshClaimAll()
     {
+        refreshProgress();
         if(cvQuest.getQuestLine() == null || cvQuest.getQuestButtons().size() <= 0)
         {
             claimAll.setActive(false);

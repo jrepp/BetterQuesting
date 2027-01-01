@@ -1,5 +1,7 @@
 package betterquesting.api2.client.gui.controls;
 
+import betterquesting.api2.client.gui.resources.textures.IPointerTexture;
+import betterquesting.api2.client.gui.misc.PointerGlow;
 import betterquesting.compat.gui.QuestGui;
 
 import betterquesting.api.utils.RenderUtils;
@@ -41,6 +43,7 @@ public class PanelButton implements IPanelButton, IGuiPanel, INBTSaveLoad<NBTTag
 	private final int btnID;
 	
 	private boolean pendingRelease = false;
+	private final PointerGlow glow = new PointerGlow();
 	
 	private Consumer<PanelButton> clickAction = null;
 	
@@ -85,6 +88,23 @@ public class PanelButton implements IPanelButton, IGuiPanel, INBTSaveLoad<NBTTag
 		this.texStates[0] = disabled;
 		this.texStates[1] = idle;
 		this.texStates[2] = hover;
+		return this;
+	}
+	
+	/** Marks the button as the one thing to do next, if the theme has a look for that. */
+	public PanelButton setPrimary()
+	{
+		if(!PresetTexture.BTN_PRIMARY_1.isShown()) return this;
+		return this.setTextures(PresetTexture.BTN_PRIMARY_0.getTexture(), PresetTexture.BTN_PRIMARY_1.getTexture(), PresetTexture.BTN_PRIMARY_2.getTexture());
+	}
+	
+	/** The entry of a list that is open. It cannot be pressed again, which is all the original shows of it. */
+	public PanelButton setSelected(boolean selected)
+	{
+		this.setActive(!selected);
+		boolean marked = selected && PresetTexture.BTN_SELECTED.isShown();
+		this.texStates[0] = (marked ? PresetTexture.BTN_SELECTED : PresetTexture.BTN_NORMAL_0).getTexture();
+		this.colStates[0] = (marked ? PresetColor.BTN_IDLE : PresetColor.BTN_DISABLED).getColor();
 		return this;
 	}
 	
@@ -176,11 +196,13 @@ public class PanelButton implements IPanelButton, IGuiPanel, INBTSaveLoad<NBTTag
 			curState = 0;
 		}
 		
+		glow.update(curState == 2, mx - bounds.getX(), System.currentTimeMillis());
+		
 		IGuiTexture t = texStates[curState];
 		
 		if(t != null) // Support for text or icon only buttons in one or more states.
 		{
-			t.drawTexture(bounds.getX(), bounds.getY(), bounds.getWidth(), bounds.getHeight(), 0F, partialTick);
+			IPointerTexture.draw(t, bounds.getX(), bounds.getY(), bounds.getWidth(), bounds.getHeight(), mx, my, glow, partialTick);
 		}
 		
 		if(texIcon != null)

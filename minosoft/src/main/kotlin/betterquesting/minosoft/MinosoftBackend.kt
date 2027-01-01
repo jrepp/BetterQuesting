@@ -152,10 +152,14 @@ internal class MinosoftBackend(
         inside(area) { it.item(item, area.left, area.top, area.width) }
     }
 
+    /** An item this server does not have. Its tooltip still tells the name. */
     private fun unknown(area: Area) = inside(area) {
-        it.outline(area.left, area.top, area.width, area.height, UNKNOWN)
-        it.line(area.left, area.top, area.right, area.bottom, UNKNOWN)
-        it.line(area.left, area.bottom, area.right, area.top, UNKNOWN)
+        it.fill(area.left, area.top, area.width, area.height, UNKNOWN)
+        it.outline(area.left, area.top, area.width, area.height, UNKNOWN_EDGE)
+        val scale = area.width / ITEM.toFloat()
+        it.translate(area.left, area.top) { moved ->
+            moved.scale(scale) { icon -> icon.text("?", ITEM.toFloat() / 2 - textWidth("?") / 2.0f, 4.0f + TEXT_TOP, UNKNOWN_TEXT, false) }
+        }
     }
 
     override fun fluid(fluidName: String, x: Int, y: Int, width: Int, height: Int, tintArgb: Int) {
@@ -256,7 +260,9 @@ internal class MinosoftBackend(
         const val WIDTH_CACHE = 4096
         const val WHITE = -1
         const val HIGHLIGHT = 0x7F3060C0
-        val UNKNOWN = RGBAColor(200, 60, 200)
+        val UNKNOWN = RGBAColor(40, 52, 64)
+        val UNKNOWN_EDGE = RGBAColor(74, 92, 110)
+        val UNKNOWN_TEXT = RGBAColor(142, 160, 178)
         val WATER = RGBAColor(63, 118, 228)
         val LAVA = RGBAColor(216, 90, 20)
         val FACE = RGBAColor(70, 90, 120)

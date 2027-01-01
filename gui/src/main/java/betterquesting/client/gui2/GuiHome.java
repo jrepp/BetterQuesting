@@ -1,5 +1,8 @@
 package betterquesting.client.gui2;
 
+import betterquesting.api2.client.gui.panels.content.PanelTextBox;
+import betterquesting.api2.client.gui.panels.content.PanelTitle;
+import betterquesting.api2.client.gui.panels.content.PanelProgress;
 import betterquesting.api.properties.NativeProps;
 import betterquesting.api.questing.party.IParty;
 import betterquesting.api2.client.gui.GuiScreenCanvas;
@@ -64,21 +67,37 @@ public class GuiHome extends GuiScreenCanvas
 		CanvasEmpty inCan = new CanvasEmpty(new GuiTransform(GuiAlign.FULL_BOX, new GuiPadding(16, 16, 16, 16), 0));
 		bgCan.addPanel(inCan);
 		
+		// A theme may have a picture of its own, but the one a book brings comes first
+		boolean themed = PresetTexture.HOME.isShown() && NativeProps.HOME_IMAGE.getDefault().equals(QuestSettings.INSTANCE.getProperty(NativeProps.HOME_IMAGE));
+		if(themed) homeSplashBG = PresetTexture.HOME.getTexture();
+		
 		CanvasTextured splashCan = new CanvasTextured(new GuiTransform(GuiAlign.FULL_BOX, new GuiPadding(0, 0, 0, 32), 0), homeSplashBG);
 		inCan.addPanel(splashCan);
 		CanvasTextured splashTitle = new CanvasTextured(new GuiTransform(new Vector4f(ancX, ancY, ancX, ancY), new GuiPadding(offX, offY, -256 - offX, -128 - offY), 0), homeSplashTitle);
-		splashCan.addPanel(splashTitle);
+		if(themed) addTitle(splashCan);
+		else splashCan.addPanel(splashTitle);
 		
 		PanelButton btnExit = new PanelButton(new GuiTransform(new Vector4f(0F, 1F, 0.25F, 1F), new GuiPadding(0, -32, 0, 0), 0), 0, QuestTranslation.translate("betterquesting.home.exit"));
 		inCan.addPanel(btnExit);
 		
-		PanelButton btnQuests = new PanelButton(new GuiTransform(new Vector4f(0.25F, 1F, 0.5F, 1F), new GuiPadding(0, -32, 0, 0), 0), 1, QuestTranslation.translate("betterquesting.home.quests"));
+		PanelButton btnQuests = new PanelButton(new GuiTransform(new Vector4f(0.25F, 1F, 0.5F, 1F), new GuiPadding(0, -32, 0, 0), 0), 1, QuestTranslation.translate("betterquesting.home.quests")).setPrimary();
 		inCan.addPanel(btnQuests);
 		PanelButton btnParty = new PanelButton(new GuiTransform(new Vector4f(0.5F, 1F, 0.75F, 1F), new GuiPadding(0, -32, 0, 0), 0), 2, QuestTranslation.translate("betterquesting.home.party"));
 		btnParty.setActive(QuestSettings.INSTANCE.getProperty(NativeProps.PARTY_ENABLE));
 		inCan.addPanel(btnParty);
 		PanelButton btnTheme = new PanelButton(new GuiTransform(new Vector4f(0.75F, 1F, 1F, 1F), new GuiPadding(0, -32, 0, 0), 0), 3, QuestTranslation.translate("betterquesting.home.theme"));
 		inCan.addPanel(btnTheme);
+	}
+	
+	private void addTitle(CanvasTextured splash)
+	{
+		String name = QuestSettings.INSTANCE.getProperty(NativeProps.PACK_NAME);
+		splash.addPanel(new PanelTitle(new GuiTransform(GuiAlign.TOP_EDGE, new GuiPadding(8, 14, 8, -38), 0), name.isEmpty() ? "Better Questing" : name));
+		
+		QuestProgress progress = QuestProgress.ofBook(mc.playerId());
+		if(progress.total == 0) return;
+		splash.addPanel(new PanelTextBox(new GuiTransform(GuiAlign.TOP_EDGE, new GuiPadding(8, 42, 8, -54), 0), QuestTranslation.translate("betterquesting.home.progress", progress.done, progress.total)).setAlignment(1).setColor(PresetColor.TEXT_AUX_0.getColor()).enableShadow(true));
+		splash.addPanel(new PanelProgress(new GuiTransform(GuiAlign.TOP_CENTER, -60, 56, 120, 6, 0), progress.part()));
 	}
 	
 	private void onButtonPress(PanelEvent event)

@@ -1,5 +1,6 @@
 package betterquesting.compat.gui;
 
+import betterquesting.api2.client.gui.themes.presets.PresetTexture;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -40,6 +41,24 @@ public final class Tooltips
         if(y < 4) y = 4;
         if(y + height + 6 > screenHeight) y = screenHeight - height - 6;
 
+        if(PresetTexture.TOOLTIP.isShown())
+        {
+            PresetTexture.TOOLTIP.getTexture().drawTexture(x - 5, y - 5, widest + 10, height + 10, 0F, 0F);
+        } else
+        {
+            originalBox(g, x, y, widest, height);
+        }
+        
+        for(int i = 0; i < wrapped.size(); i++)
+        {
+            g.text(wrapped.get(i), x, y, 0xFFFFFFFF, true);
+            if(i + 1 == titleLines) y += 2;
+            y += 10;
+        }
+    }
+    
+    private static void originalBox(GuiBackend g, int x, int y, int widest, int height)
+    {
         final int bg = 0xF0100010;
         final int top = 0x505000FF;
         final int bottom = (top & 0xFEFEFE) >> 1 | top & 0xFF000000;
@@ -52,12 +71,5 @@ public final class Tooltips
         g.gradientRect(x + widest + 2, y - 2, 1, height + 4, top, bottom);
         g.fillRect(x - 3, y - 3, widest + 6, 1, top);
         g.fillRect(x - 3, y + height + 2, widest + 6, 1, bottom);
-
-        for(int i = 0; i < wrapped.size(); i++)
-        {
-            g.text(wrapped.get(i), x, y, 0xFFFFFFFF, true);
-            if(i + 1 == titleLines) y += 2;
-            y += 10;
-        }
     }
 }

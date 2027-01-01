@@ -1,5 +1,6 @@
 package betterquesting.client.gui2;
 
+import betterquesting.api2.client.gui.panels.content.PanelGeneric;
 import bq_standard.client.gui.TaskGuis;
 import bq_standard.client.gui.RewardGuis;
 import betterquesting.compat.gui.QuestRules;
@@ -94,6 +95,12 @@ public class GuiQuest extends GuiScreenCanvas implements IPEventListener, INeeds
         
             cvBackground.addPanel(new PanelButton(new GuiTransform(GuiAlign.BOTTOM_CENTER, -100, -16, 200, 16, 0), 0, QuestTranslation.translate("gui.back")));
         
+        boolean rewards = quest.getRewards().size() > 0;
+        // Cards behind the three parts, which reach a little over the texts
+        cvBackground.addPanel(new PanelGeneric(new GuiTransform(new Vector4f(0F, 0F, 0.5F, rewards ? 0.5F : 1F), new GuiPadding(8, 27, 3, rewards ? 14 : 20), 0), PresetTexture.CARD.getTexture()));
+        if(rewards) cvBackground.addPanel(new PanelGeneric(new GuiTransform(new Vector4f(0F, 0.5F, 0.5F, 1F), new GuiPadding(8, -10, 3, 20), 0), PresetTexture.CARD.getTexture()));
+        cvBackground.addPanel(new PanelGeneric(new GuiTransform(GuiAlign.HALF_RIGHT, new GuiPadding(3, 27, 8, 20), 0), PresetTexture.CARD.getTexture()));
+        
         cvInner = new CanvasEmpty(new GuiTransform(GuiAlign.FULL_BOX, new GuiPadding(16, 32, 16, 24), 0));
         cvBackground.addPanel(cvInner);
         
@@ -110,7 +117,7 @@ public class GuiQuest extends GuiScreenCanvas implements IPEventListener, INeeds
             cvDesc.setScrollDriverY(paDescScroll);
             paDescScroll.setEnabled(cvDesc.getScrollBounds().getHeight() > 0);
     
-            btnClaim = new PanelButton(new GuiTransform(new Vector4f(0F, 1F, 0.5F, 1F), new GuiPadding(16, -16, 24, 0), 0), 6, QuestTranslation.translate("betterquesting.btn.claim"));
+            btnClaim = new PanelButton(new GuiTransform(new Vector4f(0F, 1F, 0.5F, 1F), new GuiPadding(16, -16, 24, 0), 0), 6, QuestTranslation.translate("betterquesting.btn.claim")).setPrimary();
             btnClaim.setActive(false);
             cvInner.addPanel(btnClaim);
     
@@ -146,7 +153,7 @@ public class GuiQuest extends GuiScreenCanvas implements IPEventListener, INeeds
         
         //if(quest.getTasks().size() > 0)
         {
-            btnDetect = new PanelButton(new GuiTransform(new Vector4f(0.5F, 1F, 1F, 1F), new GuiPadding(24, -16, 16, 0), 0), 7, QuestTranslation.translate("betterquesting.btn.detect_submit"));
+            btnDetect = new PanelButton(new GuiTransform(new Vector4f(0.5F, 1F, 1F, 1F), new GuiPadding(24, -16, 16, 0), 0), 7, QuestTranslation.translate("betterquesting.btn.detect_submit")).setPrimary();
             btnDetect.setActive(false);
             cvInner.addPanel(btnDetect);
     
@@ -173,7 +180,7 @@ public class GuiQuest extends GuiScreenCanvas implements IPEventListener, INeeds
         IGuiRect le0 = new GuiTransform(GuiAlign.BOTTOM_CENTER, 0, 0, 0, 0, 0);
         le0.setParent(cvInner.getTransform());
         PanelLine paLine0 = new PanelLine(ls0, le0, PresetLine.GUI_DIVIDER.getLine(), 1, PresetColor.GUI_DIVIDER.getColor(), 1);
-        cvInner.addPanel(paLine0);
+        if(!PresetTexture.CARD.isShown()) cvInner.addPanel(paLine0); // Cards are apart already
     }
     
     @Override

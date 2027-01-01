@@ -57,6 +57,7 @@ betterquesting.home.exit=Exit
 betterquesting.home.quests=Quests
 betterquesting.home.party=Party
 betterquesting.home.theme=Theme
+betterquesting.home.progress=%1$s of %2$s quests complete
 
 betterquesting.gui.name=Name
 betterquesting.gui.description=Description
