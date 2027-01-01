@@ -15,16 +15,14 @@ import bq_standard.client.gui.GuiLootChest
 import de.bixilon.kutil.latch.AbstractLatch
 import de.bixilon.minosoft.assets.AssetsManager
 import de.bixilon.minosoft.assets.ExternalAssetProviders
-import de.bixilon.minosoft.config.key.KeyActions
-import de.bixilon.minosoft.config.key.KeyBinding
 import de.bixilon.minosoft.config.key.KeyCodes
 import de.bixilon.minosoft.data.registries.identified.ResourceLocation
 import de.bixilon.minosoft.gui.rendering.gui.GUIRenderer
+import de.bixilon.minosoft.modding.api.input.ModKeys
 import de.bixilon.minosoft.modding.api.ui.ModOverlays
 import de.bixilon.minosoft.modding.api.ui.UiImages
 import de.bixilon.minosoft.modding.api.ui.UiScreens
 import de.bixilon.minosoft.modding.channels.DefaultPluginChannels
-import de.bixilon.minosoft.modding.loader.fabric.FabricKeyBindings
 import de.bixilon.minosoft.modding.loader.mod.ModMain
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import de.bixilon.minosoft.protocol.network.session.play.PlaySessionStates
@@ -62,7 +60,7 @@ object QuestMod : ModMain() {
 
         registrations += ClientPayloadChannels.register(OWNER, DefaultPluginChannels.REGISTER) { if (offers(it.copyPayload())) join(it.session) }
         registrations += ClientPayloadChannels.register(OWNER, CHANNEL) { receive(it.session, it.copyPayload()) }
-        registrations += FabricKeyBindings.register(OWNER, OPEN, KeyBinding(KeyActions.PRESS to setOf(KeyCodes.KEY_GRAVE_ACCENT))) { open { GuiHome(null) } }
+        registrations += ModKeys.register("Better Questing", OPEN, "Open the quest book", KeyCodes.KEY_GRAVE_ACCENT) { open { GuiHome(null) } }
         registrations += ModOverlays.register(OWNER, ResourceLocation.of("betterquesting:notices"), NoticeView.PLACEMENT) { NoticeView(it, state, notices) }
     }
 
