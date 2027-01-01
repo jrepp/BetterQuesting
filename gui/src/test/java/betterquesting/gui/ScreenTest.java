@@ -7,6 +7,10 @@ import betterquesting.api2.client.gui.misc.GuiRectangle;
 import betterquesting.api2.client.gui.controls.PanelButton;
 import betterquesting.api.questing.IQuest;
 import betterquesting.api.properties.NativeProps;
+import betterquesting.api.utils.BigItemStack;
+import betterquesting.compat.mc.Item;
+import betterquesting.compat.mc.ItemStack;
+import bq_standard.client.gui.GuiLootChest;
 import betterquesting.api2.client.gui.GuiScreenCanvas;
 import betterquesting.api2.client.gui.misc.IGuiRect;
 import betterquesting.api2.client.gui.panels.IGuiCanvas;
@@ -139,6 +143,30 @@ class ScreenTest
     }
 
     // === Tests ===
+
+    @Test
+    void lootWindowShowsWhatWasWon()
+    {
+        List<BigItemStack> won = new ArrayList<>();
+        for(String id : new String[]{"bread", "apple", "torch", "compass", "clock", "bucket", "ladder", "paper", "lantern"})
+        {
+            won.add(new BigItemStack(new ItemStack(new Item("minecraft:" + id), 1, 0)));
+        }
+        won.get(0).stackSize = 12;
+
+        screen.sounds.clear();
+        betterquesting.compat.gui.Minecraft.getMinecraft().displayGuiScreen(new GuiLootChest(null, won, "Invented finds"));
+        screen.frame(0, 0);
+
+        assertTrue(shows("Invented finds"));
+        assertEquals(9, ops("item", "").size());
+        // Nine stacks make rows of four, as in the original
+        assertEquals(only("item", "bread").centerY(), only("item", "compass").centerY());
+        assertTrue(only("item", "clock").centerY() < only("item", "bread").centerY());
+        assertTrue(screen.images.contains("bq_standard:textures/gui/gui_elements.png"));
+        assertTrue(screen.sounds.contains("minecraft:block.chest.open"));
+        shot("loot_chest", 0, 0);
+    }
 
     @Test
     void homeOpens()

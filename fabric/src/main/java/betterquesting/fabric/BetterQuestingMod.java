@@ -31,6 +31,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.animal.horse.AbstractChestedHorse;
 import net.minecraft.world.level.storage.LevelResource;
 import org.slf4j.LoggerFactory;
 
@@ -168,6 +169,12 @@ public class BetterQuestingMod implements ModInitializer
             {
                 FabricPlayer wrapper = bridge.wrap(p);
                 tasks.onAirInteract(wrapper, hand(hand), false);
+
+                if(QuestItemUse.isQuestItem(p.getItemInHand(hand)))
+                {
+                    QuestItemUse.use(p, hand);
+                    return InteractionResultHolder.consume(p.getItemInHand(hand));
+                }
             }
             return InteractionResultHolder.pass(player.getItemInHand(hand));
         });
@@ -193,6 +200,13 @@ public class BetterQuestingMod implements ModInitializer
         });
 
         UseEntityCallback.EVENT.register((player, world, hand, entity, hit) -> {
+            // A donkey would take a loot chest as its saddle bag
+            if(player instanceof ServerPlayer && entity instanceof AbstractChestedHorse horse && !horse.hasChest()
+                    && QuestItemUse.isQuestItem(player.getItemInHand(hand)))
+            {
+                return InteractionResult.FAIL;
+            }
+
             ServerBridge bridge = ServerBridge.get();
             // The callback can run twice for one click, once with the position on the entity and once without
             if(bridge != null && hit == null && player instanceof ServerPlayer p && !p.isSpectator())

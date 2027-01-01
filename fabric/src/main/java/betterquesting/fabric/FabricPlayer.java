@@ -8,6 +8,12 @@ import betterquesting.compat.mc.EnumHand;
 import betterquesting.compat.mc.ItemStack;
 import betterquesting.core.BetterQuesting;
 import net.fabricmc.fabric.api.entity.FakePlayer;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.registries.Registries;
@@ -79,6 +85,37 @@ public class FabricPlayer extends EntityPlayer
 
     @Override
     public boolean isFake() { return player instanceof FakePlayer; }
+
+    @Override
+    public boolean hasQuestClient()
+    {
+        return player.connection != null && ServerPlayNetworking.canSend(player, BetterQuestingMod.CHANNEL);
+    }
+
+    @Override
+    public void playSound(String sound)
+    {
+        var event = SoundEvent.createVariableRangeEvent(new ResourceLocation(sound));
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(), event, SoundSource.PLAYERS, 1F, 1F);
+    }
+
+    @Override
+    public List<ItemStack> rollLootTable(String table)
+    {
+        ResourceLocation id = ResourceLocation.tryParse(table);
+        if(id == null) return List.of();
+
+        var params = new LootParams.Builder(player.serverLevel())
+                .withParameter(LootContextParams.THIS_ENTITY, player)
+                .withParameter(LootContextParams.ORIGIN, player.position())
+                .withLuck(player.getLuck())
+                .create(LootContextParamSets.CHEST);
+
+        return player.server.getLootData().getLootTable(id).getRandomItems(params).stream()
+                .filter((stack) -> !stack.isEmpty())
+                .map(Stacks::toCompat)
+                .toList();
+    }
 
     @Override
     public boolean isEntityAlive() { return player.isAlive(); }

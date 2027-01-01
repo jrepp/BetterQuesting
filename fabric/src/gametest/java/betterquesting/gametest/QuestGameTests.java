@@ -16,6 +16,15 @@ import betterquesting.network.PacketTypeRegistry;
 import betterquesting.questing.QuestDatabase;
 import betterquesting.questing.party.PartyManager;
 import betterquesting.storage.QuestSettings;
+import betterquesting.storage.LifeDatabase;
+import bq_standard.rewards.loot.LootRegistry;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.entity.DispenserBlockEntity;
+import net.minecraft.world.phys.AABB;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import net.fabricmc.fabric.api.event.player.AttackEntityCallback;
@@ -84,6 +93,7 @@ public final class QuestGameTests implements FabricGameTest
         SaveLoadHandler.INSTANCE.loadDatabases(worldDir(test));
         QuestDatabase.INSTANCE.reset();
         PartyManager.INSTANCE.reset();
+        LootRegistry.INSTANCE.reset();
         QuestSettings.INSTANCE.setProperty(NativeProps.EDIT_MODE, false);
         QuestSettings.INSTANCE.setProperty(NativeProps.HARDCORE, false);
         World world = new World(test);
@@ -100,6 +110,7 @@ public final class QuestGameTests implements FabricGameTest
         } finally
         {
             world.players.forEach((p) -> test.getLevel().getServer().getPlayerList().remove(p));
+            LootRegistry.INSTANCE.reset();
         }
 
         test.succeed();
@@ -487,6 +498,190 @@ public final class QuestGameTests implements FabricGameTest
     {
         var saved = new betterquesting.compat.mc.ItemStack(nbt(item(id, 1, damage)));
         return betterquesting.network.ItemTable.live(saved).stream().map((tag) -> tag.getString("id")).toList();
+    }
+
+    // === The mod's items ===
+
+    /** One group with one entry: two of an item. */
+    private static void loot(String id)
+    {
+        LootRegistry.INSTANCE.readFromNBT(nbt("{'groups:9': {'0:10': {'ID:3': 0, 'name:8': 'Invented finds', 'weight:3': 1, 'rewards:9': {"
+                + "'0:10': {'ID:3': 0, 'weight:3': 1, 'items:9': {'0:10': " + item(id, 2) + "}}}}}}"), false);
+    }
+
+    private static String modItem(String id, int damage, String tag)
+    {
+        return "{'id:8': '" + id + "', 'Count:3': 1, 'Damage:2': " + damage + ", 'OreDict:8': ''" + (tag == null ? "" : ", 'tag:10': " + tag) + "}";
+    }
+
+    private static final String LOOT_CHEST = modItem("bq_standard:loot_chest", 50, null);
+
+    /** An item of the mod as it is in the game: an ordinary item with a tag. */
+    private static ItemStack marked(net.minecraft.world.item.Item item, String domain, String name, int damage)
+    {
+        CompoundTag mark = new CompoundTag();
+        mark.putInt(name, damage);
+        ItemStack stack = new ItemStack(item);
+        stack.addTagElement(domain, mark);
+        return stack;
+    }
+
+    private static ItemStack lootChest()
+    {
+        return marked(Items.CHEST, "bq_standard", "loot_chest", 50);
+    }
+
+    private static ItemStack heart(int damage)
+    {
+        return marked(Items.HEART_OF_THE_SEA, "betterquesting", "extra_life", damage);
+    }
+
+    private static void use(ServerPlayer player, InteractionHand hand)
+    {
+        player.gameMode.useItem(player, player.serverLevel(), player.getItemInHand(hand), hand);
+    }
+
+    private static InteractionResult useOn(ServerPlayer player, InteractionHand hand, BlockPos at)
+    {
+        return player.gameMode.useItemOn(player, player.serverLevel(), player.getItemInHand(hand), hand,
+                new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void lootChestReward(GameTestHelper test)
+    {
+        with(test, (w) -> {
+            loot("minecraft:apple");
+            add(0, CHECKBOX, reward(0, "item", "'rewards:9': {'0:10': " + LOOT_CHEST + ", '1:10': " + LOOT_CHEST + "}"));
+            ready(w, 0);
+            claim(w.player, 0);
+            test.assertTrue(claimed(w.player, 0), "claimed");
+            test.assertTrue(count(w.player, Items.CHEST) == 2, "two loot chests");
+            ItemStack chest = w.player.getInventory().getItem(0);
+            test.assertTrue(chest.getHoverName().getString().equals("Loot Chest"), "named " + chest.getHoverName().getString());
+            w.player.getInventory().selected = 0;
+            use(w.player, InteractionHand.MAIN_HAND);
+            test.assertTrue(count(w.player, Items.APPLE) == 2 && count(w.player, Items.CHEST) == 1, "opened one");
+            use(w.player, InteractionHand.MAIN_HAND);
+            test.assertTrue(count(w.player, Items.APPLE) == 2 && count(w.player, Items.CHEST) == 1, "two uses in one tick give one result");
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void lootChestIsNeverPlaced(GameTestHelper test)
+    {
+        with(test, (w) -> {
+            BlockPos pos = new BlockPos(1, 2, 1);
+            test.setBlock(pos, Blocks.STONE);
+            BlockPos at = test.absolutePos(pos);
+
+            loot("minecraft:apple");
+            w.player.setItemInHand(InteractionHand.MAIN_HAND, lootChest());
+            useOn(w.player, InteractionHand.MAIN_HAND, at);
+            test.assertTrue(test.getLevel().getBlockState(at.above()).isAir(), "nothing is placed");
+            test.assertTrue(count(w.player, Items.APPLE) == 2 && w.player.getMainHandItem().getItem() != Items.CHEST, "it is opened instead");
+            // A client that saw nothing happen goes on to use the item
+            w.player.setItemInHand(InteractionHand.MAIN_HAND, lootChest());
+            use(w.player, InteractionHand.MAIN_HAND);
+            test.assertTrue(count(w.player, Items.APPLE) == 2 && w.player.getMainHandItem().getCount() == 1, "the same click opens one");
+
+            ServerPlayer other = w.join();
+            other.setItemInHand(InteractionHand.OFF_HAND, lootChest());
+            useOn(other, InteractionHand.OFF_HAND, at);
+            use(other, InteractionHand.OFF_HAND);
+            test.assertTrue(test.getLevel().getBlockState(at.above()).isAir() && other.getOffhandItem().getCount() == 1, "the other hand does nothing");
+
+            loot("absent:thing");
+            ServerPlayer third = w.join();
+            third.setItemInHand(InteractionHand.MAIN_HAND, lootChest());
+            useOn(third, InteractionHand.MAIN_HAND, at);
+            use(third, InteractionHand.MAIN_HAND);
+            test.assertTrue(test.getLevel().getBlockState(at.above()).isAir() && third.getMainHandItem().getCount() == 1, "an empty chest is kept");
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void fixedListsAndLootTables(GameTestHelper test)
+    {
+        with(test, (w) -> {
+            add(0, CHECKBOX, reward(0, "item", "'rewards:9': {'0:10': " + modItem("bq_standard:loot_chest", 104,
+                    "{'fixedLootName:8': 'Invented set', 'fixedLootList:9': {'0:10': " + item("minecraft:wool", 3, 14) + "}}") + "}"));
+            ready(w, 0);
+            claim(w.player, 0);
+            w.player.getInventory().selected = 0;
+            use(w.player, InteractionHand.MAIN_HAND);
+            test.assertTrue(count(w.player, Items.RED_WOOL) == 3 && count(w.player, Items.CHEST) == 0, "the list, in current items");
+
+            add(1, CHECKBOX, reward(0, "item", "'rewards:9': {'0:10': " + modItem("bq_standard:loot_chest", 103, null) + "}"));
+            ServerPlayer other = w.join();
+            check(other, 1);
+            begin();
+            pass(60);
+            claim(other, 1);
+            other.getInventory().selected = 0;
+            use(other, InteractionHand.MAIN_HAND);
+            test.assertTrue(count(other, Items.CHEST) == 0 && !other.getInventory().isEmpty(), "a dungeon's loot");
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void questItemsAreNotTheItemsTheyAreMadeOf(GameTestHelper test)
+    {
+        with(test, (w) -> {
+            // Crafting: a chest and a minecart make a chest minecart
+            var menu = w.player.inventoryMenu;
+            menu.getSlot(1).set(new ItemStack(Items.CHEST));
+            menu.getSlot(2).set(new ItemStack(Items.MINECART));
+            test.assertTrue(menu.getSlot(0).getItem().is(Items.CHEST_MINECART), "a chest does");
+            menu.getSlot(1).set(lootChest());
+            test.assertTrue(menu.getSlot(0).getItem().isEmpty(), "a loot chest does not");
+            menu.getSlot(1).set(ItemStack.EMPTY);
+            menu.getSlot(2).set(ItemStack.EMPTY);
+
+            test.assertTrue(FurnaceBlockEntity.isFuel(new ItemStack(Items.CHEST)) && !FurnaceBlockEntity.isFuel(lootChest()), "no fuel");
+
+            add(0, retrieval(true, "'0:10': " + item("minecraft:chest", 1)), "");
+            w.player.getInventory().add(lootChest());
+            detect(w.player, 0);
+            test.assertTrue(!taskDone(w.player, 0) && count(w.player, Items.CHEST) == 1, "not submitted as a chest");
+
+            // A dispenser facing a tamed donkey, which takes chests
+            BlockPos pos = new BlockPos(1, 2, 1);
+            test.setBlock(pos, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.EAST));
+            var donkey = test.spawn(EntityType.DONKEY, new BlockPos(2, 2, 1));
+            donkey.tameWithName(w.player);
+            DispenserBlockEntity dispenser = (DispenserBlockEntity)test.getBlockEntity(pos);
+            dispenser.setItem(0, lootChest());
+            BlockPos at = test.absolutePos(pos);
+            test.getLevel().getBlockState(at).tick(test.getLevel(), at, test.getLevel().getRandom());
+            test.assertTrue(dispenser.isEmpty() && !donkey.hasChest(), "not put on the donkey");
+            test.assertTrue(test.getLevel().getBlockState(at.east()).isAir(), "not placed");
+            var thrown = test.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(3));
+            test.assertTrue(thrown.size() == 1 && thrown.get(0).getItem().getTag().contains("bq_standard"), "thrown out as it is");
+            thrown.forEach(ItemEntity::discard);
+
+            w.player.setItemInHand(InteractionHand.MAIN_HAND, lootChest());
+            var result = UseEntityCallback.EVENT.invoker().interact(w.player, w.player.serverLevel(), InteractionHand.MAIN_HAND, donkey, null);
+            test.assertTrue(result == InteractionResult.FAIL, "nor by hand");
+            donkey.discard();
+        });
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
+    public void extraLife(GameTestHelper test)
+    {
+        with(test, (w) -> {
+            QuestSettings.INSTANCE.setProperty(NativeProps.HARDCORE, true);
+            LifeDatabase.INSTANCE.setLives(w.player.getUUID(), 1);
+            w.player.setItemInHand(InteractionHand.MAIN_HAND, heart(1));
+            use(w.player, InteractionHand.MAIN_HAND);
+            test.assertTrue(LifeDatabase.INSTANCE.getLives(w.player.getUUID()) == 1 && w.player.getMainHandItem().getCount() == 1, "half a heart does nothing");
+            ItemStack hearts = heart(0);
+            hearts.setCount(2);
+            w.player.setItemInHand(InteractionHand.MAIN_HAND, hearts);
+            use(w.player, InteractionHand.MAIN_HAND);
+            test.assertTrue(LifeDatabase.INSTANCE.getLives(w.player.getUUID()) == 2 && w.player.getMainHandItem().getCount() == 1, "a life for a heart");
+        });
     }
 
     // === Rewards ===

@@ -56,6 +56,10 @@ final class Fakes
         final List<String> messages = new ArrayList<>();
         final List<String> commands = new ArrayList<>();
         final List<ItemStack> dropped = new ArrayList<>();
+        final List<String> sounds = new ArrayList<>();
+        /** The arguments of the last message. */
+        Object[] args;
+        boolean questClient;
         /** Runs inside a command reward. */
         Runnable onCommand = () -> {};
         double x, y, z;
@@ -84,7 +88,9 @@ final class Fakes
         public List<Entity> getNearbyEntities(double range) { return Collections.emptyList(); }
         public boolean canRunCommands(String[] lines, boolean viaPlayer) { return Arrays.stream(lines).noneMatch((l) -> l.startsWith("broken")); }
         public void runCommands(String[] lines, boolean viaPlayer) { commands.addAll(Arrays.asList(lines)); onCommand.run(); }
-        public void sendMessage(String key, Object... args) { messages.add(key); }
+        public void sendMessage(String key, Object... args) { messages.add(key); this.args = args; }
+        @Override public boolean hasQuestClient() { return questClient; }
+        @Override public void playSound(String sound) { sounds.add(sound); }
         public void setSpectator() {}
         public void unlockRecipes(String[] recipes) {}
         public Integer getScore(String objective, String type, String displayName) { return 0; }

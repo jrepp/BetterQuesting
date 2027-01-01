@@ -5,3 +5,5 @@ betterquesting.refuse.not_op=You need to be OP to edit quests!
 betterquesting.refuse.guide_book=The guide book is not ported yet.
 betterquesting.lives.last=This is your last life!
 betterquesting.lives.remaining=%s lives remaining!
+bq_standard.loot.won=%s: %s
+bq_standard.loot.nothing=Nothing in this loot chest exists here, so it stays closed.

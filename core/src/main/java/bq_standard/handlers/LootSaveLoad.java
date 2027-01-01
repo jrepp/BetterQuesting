@@ -33,8 +33,12 @@ public class LootSaveLoad
     {
         if(worldDir == null) return;
 
+        File file = new File(worldDir, "QuestLoot.json");
+        // The original wrote an empty file, which then hid a DefaultLoot.json that the pack added later
+        if(LootRegistry.INSTANCE.size() <= 0 && !file.exists()) return;
+
         NBTTagCompound json = LootRegistry.INSTANCE.writeToNBT(new NBTTagCompound(), null);
-        JsonHelper.WriteToFile(new File(worldDir, "QuestLoot.json"), NBTConverter.NBTtoJSON_Compound(json, new JsonObject(), true));
+        JsonHelper.WriteToFile(file, NBTConverter.NBTtoJSON_Compound(json, new JsonObject(), true));
     }
 
     public void UnloadLoot()

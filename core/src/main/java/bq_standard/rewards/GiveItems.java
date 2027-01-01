@@ -11,7 +11,7 @@ import bq_standard.NBTReplaceUtil;
 import java.util.List;
 
 /** The part the item and choice rewards shared in the original: fill in the player, split into stacks, hand out. */
-final class GiveItems
+public final class GiveItems
 {
     static void give(EntityPlayer player, BigItemStack reward)
     {
@@ -24,19 +24,43 @@ final class GiveItems
             stack.SetTagCompound(NBTReplaceUtil.replaceStrings(stack.GetTagCompound(), "VAR_UUID", QuestingAPI.getQuestingUUID(player).toString()));
         }
 
+        handOut(player, stack);
+    }
+
+    /**
+     * Translates a saved stack and gives it to the player.
+     *
+     * @return what was given, as a live item with the whole count, or null if the item has no match
+     */
+    public static BigItemStack handOut(EntityPlayer player, BigItemStack stack)
+    {
         List<ItemStack> live = ItemResolver.getInstance().resolve(stack.getBaseStack());
-        if(live.isEmpty()) return;
+        if(live.isEmpty()) return null;
 
         ItemStack first = live.get(0).copy();
         // A wildcard damage means any, so give an unused one
         if(first.getItemDamage() == Short.MAX_VALUE) first.setItemDamage(0);
 
+        int count = 0;
+
         for(ItemStack s : stack.getCombinedStacks(first, ItemResolver.getInstance().getMaxStackSize(first)))
         {
-            player.getInventory().addItemStackToInventory(s);
-
-            // The original lost what did not fit of a stack that only fit in part
-            if(!s.isEmpty()) player.dropItem(s);
+            count += s.getCount();
+            addToInventory(player, s);
         }
+
+        BigItemStack given = new BigItemStack(first);
+        given.stackSize = count;
+        return given;
+    }
+
+    /** Gives a live stack, and drops what does not fit. */
+    public static void addToInventory(EntityPlayer player, ItemStack live)
+    {
+        ItemStack stack = live.copy();
+        player.getInventory().addItemStackToInventory(stack);
+
+        // The original lost what did not fit of a stack that only fit in part
+        if(!stack.isEmpty()) player.dropItem(stack);
     }
 }

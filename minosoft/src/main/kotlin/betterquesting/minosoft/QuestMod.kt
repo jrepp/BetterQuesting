@@ -1,7 +1,9 @@
 package betterquesting.minosoft
 
+import betterquesting.api.utils.BigItemStack
 import betterquesting.client.gui2.GuiHome
 import betterquesting.compat.gui.GuiSettings
+import betterquesting.compat.gui.GuiScreen
 import betterquesting.compat.gui.QuestClient
 import betterquesting.compat.gui.QuestGui
 import betterquesting.compat.gui.Resources
@@ -9,6 +11,7 @@ import betterquesting.compat.nbt.NBTTagCompound
 import betterquesting.network.ClientEvents
 import betterquesting.network.PacketSender
 import betterquesting.network.PacketTypeRegistry
+import bq_standard.client.gui.GuiLootChest
 import de.bixilon.kutil.latch.AbstractLatch
 import de.bixilon.minosoft.assets.AssetsManager
 import de.bixilon.minosoft.assets.ExternalAssetProviders
@@ -53,12 +56,13 @@ object QuestMod : ModMain() {
         PacketTypeRegistry.INSTANCE.setClientEvents(object : ClientEvents {
             override fun databaseChanged() = state.change()
             override fun notification(notice: NBTTagCompound) = notices.add(notice)
+            override fun loot(title: String, rewards: List<BigItemStack>) = open { GuiLootChest(null, rewards, title) }
         })
         PacketSender.INSTANCE.setClientTransport { frame -> state.session?.channels?.play?.sendRaw(CHANNEL, frame) }
 
         registrations += ClientPayloadChannels.register(OWNER, DefaultPluginChannels.REGISTER) { if (offers(it.copyPayload())) join(it.session) }
         registrations += ClientPayloadChannels.register(OWNER, CHANNEL) { receive(it.session, it.copyPayload()) }
-        registrations += FabricKeyBindings.register(OWNER, OPEN, KeyBinding(KeyActions.PRESS to setOf(KeyCodes.KEY_GRAVE_ACCENT))) { open() }
+        registrations += FabricKeyBindings.register(OWNER, OPEN, KeyBinding(KeyActions.PRESS to setOf(KeyCodes.KEY_GRAVE_ACCENT))) { open { GuiHome(null) } }
         registrations += ModOverlays.register(OWNER, ResourceLocation.of("betterquesting:notices"), NoticeView.PLACEMENT) { NoticeView(it, state, notices) }
     }
 
@@ -91,10 +95,10 @@ object QuestMod : ModMain() {
         PacketTypeRegistry.INSTANCE.receiveFromServer(frame)
     }
 
-    private fun open() {
+    private fun open(first: () -> GuiScreen) {
         val session = state.session?.takeIf { it.state == PlaySessionStates.PLAYING } ?: return
         val gui = session.rendering?.context?.renderer?.get(GUIRenderer) ?: return
-        val host = QuestScreenHost(state) { GuiHome(null) }
+        val host = QuestScreenHost(state, first)
         host.backend = MinosoftBackend(session, gui, host, settings)
         synchronized(state) { QuestGui.install(host.backend, Player(session)) }
         UiScreens.open(session, OWNER, host)

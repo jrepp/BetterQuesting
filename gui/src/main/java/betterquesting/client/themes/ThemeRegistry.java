@@ -1,5 +1,6 @@
 package betterquesting.client.themes;
 
+import bq_standard.client.theme.BQSTextures;
 import java.io.InputStream;
 import betterquesting.compat.gui.QuestGui;
 import betterquesting.compat.gui.GuiSettings;
@@ -59,6 +60,7 @@ public class ThemeRegistry implements IThemeRegistry
 		PresetIcon.registerIcons(this);
 		PresetLine.registerLines(this);
 		PresetColor.registerColors(this);
+		BQSTextures.registerTextures(this);
         
         setDefaultGui(PresetGUIs.HOME, arg -> new GuiHome(arg.parent));
         	}

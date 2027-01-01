@@ -1,5 +1,6 @@
 package betterquesting.network;
 
+import bq_standard.network.handlers.NetLootClaim;
 import java.util.function.Consumer;
 import bq_standard.core.proxies.CommonProxy;
 import betterquesting.handlers.SaveLoadHandler;
@@ -111,6 +112,7 @@ public class PacketTypeRegistry
         NetNotices.registerClientHandler();
         NetItemTable.registerClientHandler();
         NetRewardChoice.registerClientHandler();
+        NetLootClaim.registerClientHandler();
     }
 
     public synchronized void registerClientHandler(ResourceLocation idName, Consumer<NBTTagCompound> method)

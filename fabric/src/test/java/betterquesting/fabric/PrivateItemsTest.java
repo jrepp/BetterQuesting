@@ -13,6 +13,9 @@ import betterquesting.handlers.SaveLoadHandler;
 import betterquesting.network.handlers.NetItemTable;
 import betterquesting.questing.QuestDatabase;
 import bq_standard.core.proxies.CommonProxy;
+import bq_standard.handlers.LootSaveLoad;
+import bq_standard.rewards.loot.LootGroup;
+import bq_standard.rewards.loot.LootRegistry;
 import net.minecraft.SharedConstants;
 import net.minecraft.server.Bootstrap;
 import org.junit.jupiter.api.Test;
@@ -56,6 +59,7 @@ class PrivateItemsTest
             ItemResolver.setInstance(FabricItemResolver.load(dir.resolve("config/item_mappings.json")));
             SaveLoadHandler.INSTANCE.loadDatabases(dir.resolve("world").toFile());
             report();
+            reportLoot(data, world);
         } catch(RuntimeException e)
         {
             fail("Failed with " + e.getClass().getName()); // The message may quote the book
@@ -67,7 +71,7 @@ class PrivateItemsTest
         ItemResolver resolver = ItemResolver.getInstance();
         Map<String,Integer> missingItems = new TreeMap<>();
         Map<String,Set<Integer>> missingQuests = new TreeMap<>();
-        int quests = 0, allVanilla = 0, allResolved = 0, usableVanilla = 0;
+        int quests = 0, allVanilla = 0, allResolved = 0, usableVanilla = 0, claimable = 0, claimableWithTasks = 0;
 
         for(DBEntry<IQuest> quest : QuestDatabase.INSTANCE.getEntries())
         {
@@ -92,6 +96,11 @@ class PrivateItemsTest
                     usable &= namespace(item).equals("minecraft") && !resolver.resolve(item).isEmpty();
                 }
             }
+
+            boolean rewards = NetItemTable.itemsIn(tag.getTag("rewards")).stream().noneMatch((item) -> resolver.resolve(item).isEmpty());
+            boolean tasks = NetItemTable.itemsIn(tag.getTag("tasks")).stream().noneMatch((item) -> resolver.resolve(item).isEmpty());
+            if(rewards) claimable++;
+            if(rewards && tasks) claimableWithTasks++;
 
             if(vanilla) allVanilla++;
             if(resolved) allResolved++;
@@ -137,6 +146,8 @@ class PrivateItemsTest
 
         blocked.forEach((what, n) -> System.out.println("COUNT " + what + ": " + n));
         System.out.println("COUNT quests: " + quests);
+        System.out.println("COUNT quests with every reward item and choice resolvable: " + claimable);
+        System.out.println("COUNT quests with every reward and task item resolvable: " + claimableWithTasks);
         System.out.println("COUNT quests with every item (icons too) vanilla and resolvable: " + allVanilla);
         System.out.println("COUNT quests with every item resolvable: " + allResolved);
         System.out.println("COUNT quests with every task and reward item vanilla and resolvable: " + usableVanilla);
@@ -144,6 +155,51 @@ class PrivateItemsTest
         System.out.println("COUNT distinct items without a live match: " + noMatch);
         missingItems.forEach((namespace, n) -> System.out.println("MISSING " + namespace + ": " + n + " items in "
                 + missingQuests.getOrDefault(namespace, Set.of()).size() + " quests"));
+    }
+
+    /** For a loot file next to the book, under either of the names the mod reads. */
+    private void reportLoot(Path data, Path world) throws IOException
+    {
+        boolean found = false;
+
+        for(String[] file : new String[][]{{"QuestLoot.json", world.toString()}, {"DefaultLoot.json", BQ_Settings.defaultDir}})
+        {
+            if(!Files.exists(data.resolve(file[0]))) continue;
+            Files.copy(data.resolve(file[0]), Path.of(file[1], file[0]));
+            found = true;
+        }
+
+        if(!found)
+        {
+            System.out.println("COUNT loot files: 0");
+            return;
+        }
+
+        LootSaveLoad.INSTANCE.LoadLoot(dir.resolve("world").toFile());
+        int groups = 0, usableGroups = 0, entries = 0, usableEntries = 0, wholeEntries = 0, stacks = 0, usableStacks = 0;
+
+        for(DBEntry<LootGroup> group : LootRegistry.INSTANCE.getEntries())
+        {
+            groups++;
+            boolean usable = false;
+
+            for(DBEntry<LootGroup.LootEntry> entry : group.getValue().getEntries())
+            {
+                entries++;
+                int ok = (int)entry.getValue().items.stream().filter((s) -> !ItemResolver.getInstance().resolve(s.getBaseStack()).isEmpty()).count();
+                stacks += entry.getValue().items.size();
+                usableStacks += ok;
+                if(ok > 0) { usableEntries++; usable = true; }
+                if(ok > 0 && ok == entry.getValue().items.size()) wholeEntries++;
+            }
+
+            if(usable) usableGroups++;
+        }
+
+        System.out.println("COUNT loot groups: " + groups + ", with something to give: " + usableGroups);
+        System.out.println("COUNT loot entries: " + entries + ", with something to give: " + usableEntries + ", complete: " + wholeEntries);
+        System.out.println("COUNT loot item stacks: " + stacks + ", resolvable: " + usableStacks);
+        LootSaveLoad.INSTANCE.UnloadLoot();
     }
 
     private static String namespace(ItemStack item)
