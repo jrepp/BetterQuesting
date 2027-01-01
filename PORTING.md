@@ -22,7 +22,7 @@ the art and language files also match by content.
 3. **Never edit `original/`.** It is there to compare with.
 4. **New looks are themes.** What the original does not draw, such as progress bars, is an empty `PresetTexture` that only
    a new theme fills, so the original themes stay as they were. `gradlew :gui:homePicture` draws the home picture again.
-4. **Keep the files readable both ways.** `QuestDatabase.json` and `QuestProgress.json` keep their format. Item IDs from
+5. **Keep the files readable both ways.** `QuestDatabase.json` and `QuestProgress.json` keep their format. Item IDs from
    1.12 are translated when they are read, and an item without a match stays in the file as a placeholder, as in the
    original.
 
