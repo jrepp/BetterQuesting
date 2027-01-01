@@ -1,0 +1,50 @@
+import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+
+plugins {
+    id 'org.jetbrains.kotlin.jvm' version '2.4.0'
+}
+
+repositories {
+    mavenCentral()
+}
+
+// Minosoft is not published anywhere. See README.md for how to get this file.
+def minosoft = files(file(providers.gradleProperty('minosoftClasspath').get()).text.trim().split(File.pathSeparator))
+
+configurations {
+    bundled
+}
+
+dependencies {
+    implementation project(':gui')
+    compileOnly minosoft
+    bundled(project(':gui')) { transitive = false }
+    bundled(project(':core')) { transitive = false }
+    bundled('com.google.code.gson:gson:2.10.1') { transitive = false }
+
+    testImplementation minosoft
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.14.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+kotlin {
+    jvmToolchain(25)
+    compilerOptions {
+        jvmTarget = JvmTarget.JVM_25
+        allWarningsAsErrors = true
+    }
+}
+
+tasks.named('jar', Jar) {
+    archiveFileName = 'betterquesting-minosoft.jar'
+    dependsOn configurations.bundled
+    from({ configurations.bundled.collect { zipTree(it) } }) {
+        exclude 'META-INF/MANIFEST.MF', '**/module-info.class', 'META-INF/maven/**'
+    }
+    from(rootProject.file('LICENSE')) { into 'META-INF' }
+}
+
+tasks.named('test', Test) {
+    useJUnitPlatform()
+    testLogging { events 'passed', 'skipped', 'failed'; exceptionFormat = 'full' }
+}

@@ -1,0 +1,12 @@
+# Better Questing for Minosoft
+
+Shows the original screens in [Minosoft](https://github.com/jrepp/Minosoft). It takes the quests from a server that runs
+the `fabric` module. The quest book opens with the key below escape, which can be changed in the settings.
+
+Minosoft is not published as a library, so the build needs the class path of a local build of it in a file:
+
+```
+./gradlew :minosoft:build -PminosoftClasspath=/path/to/file
+```
+
+The mod is then `minosoft/build/libs/betterquesting-minosoft.jar` and belongs in the folder `mods/pre` of Minosoft.
