@@ -10,3 +10,13 @@ Minosoft is not published as a library, so the build needs the class path of a l
 ```
 
 The mod is then `minosoft/build/libs/betterquesting-minosoft.jar` and belongs in the folder `mods/pre` of Minosoft.
+
+## Optional display icons
+
+A launcher can mount a local resource pack and set `BQ_ICON_ROOT` to that
+same directory. Its `icons.txt` lists one lowercase `namespace:item` per
+line with the corresponding sprite at
+`assets/betterquesting/textures/quest_icons/namespace/item.png`.
+Only simple untagged, zero-damage stacks missing from the live registry
+use these sprites. A border still marks the item as unavailable.
+No quest progress, inventory or item resolution rules change.

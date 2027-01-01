@@ -39,6 +39,8 @@ object QuestMod : ModMain() {
     private val IMAGES = (listOf("new_gui", "null_texture", "simple_frames", "default_title", "quest_frames", "editor_icons").map { "betterquesting:textures/gui/$it.png" } +
         listOf("gui_elements", "gui_themes").map { "bq_standard:textures/gui/$it.png" }).map { ResourceLocation.of(it) }
 
+    internal var icons = BookIcons.EMPTY
+        private set
     private val state = QuestState()
     private val notices = Notices()
     private val settings by lazy { Settings(RunConfiguration.home.resolve("config").resolve("betterquesting.properties")) }
@@ -47,7 +49,10 @@ object QuestMod : ModMain() {
     override fun init() {
         Resources.setSource { path -> path.removePrefix("/assets/").split("/", limit = 2).let { assets.getOrNull(ResourceLocation(it[0], it[1])) } }
         registrations += ExternalAssetProviders.register(OWNER) { SharedAssets(assets) }
-        for (image in IMAGES + OwnItem.IMAGES) registrations += UiImages.register(image)
+        icons = System.getenv("BQ_ICON_ROOT")?.let { dir ->
+            runCatching { BookIcons.read(java.nio.file.Path.of(dir)) }.getOrNull()
+        } ?: BookIcons.EMPTY
+        for (image in IMAGES + OwnItem.IMAGES + icons.images) registrations += UiImages.register(image)
 
         settings.theme?.let { GuiSettings.curTheme = it }
         PacketTypeRegistry.INSTANCE.initClient()
@@ -65,6 +70,7 @@ object QuestMod : ModMain() {
     }
 
     override fun unload() {
+        icons = BookIcons.EMPTY
         while (registrations.isNotEmpty()) registrations.removeLast().close()
         PacketSender.INSTANCE.setClientTransport(null)
         PacketTypeRegistry.INSTANCE.setClientEvents(null)

@@ -108,7 +108,7 @@ public class GuiQuestLines extends GuiScreenCanvas implements IPEventListener, I
             selectedLine = null;
         }
         
-        boolean preOpen = false;
+        boolean preOpen = selectedLine == null;
         if(trayLock && cvChapterTray != null && cvChapterTray.isTrayOpen()) preOpen = true;
         if(trayLock && cvDescTray != null && cvDescTray.isTrayOpen()) preOpen = true;
         
@@ -146,7 +146,7 @@ public class GuiQuestLines extends GuiScreenCanvas implements IPEventListener, I
         
         // === CHAPTER TRAY ===
         
-        boolean oldState1 = trayLock && cvChapterTray != null && cvChapterTray.isTrayOpen();
+        boolean oldState1 = selectedLine == null || (trayLock && cvChapterTray != null && cvChapterTray.isTrayOpen());
         cvChapterTray = new CanvasHoverTray(new GuiTransform(GuiAlign.LEFT_EDGE, new GuiPadding(40, 24, -24, 8), -1), new GuiTransform(GuiAlign.LEFT_EDGE, new GuiPadding(40, 24, -40 - 150 - 24, 8), -1), PresetTexture.PANEL_INNER.getTexture());
         cvChapterTray.setManualOpen(true);
         cvChapterTray.setOpenAction(() -> {
@@ -165,7 +165,7 @@ public class GuiQuestLines extends GuiScreenCanvas implements IPEventListener, I
         
         // === DESCRIPTION TRAY ===
         
-        boolean oldState2 = trayLock && cvDescTray != null && cvDescTray.isTrayOpen();
+        boolean oldState2 = selectedLine != null && trayLock && cvDescTray != null && cvDescTray.isTrayOpen();
         cvDescTray = new CanvasHoverTray(new GuiTransform(GuiAlign.LEFT_EDGE, new GuiPadding(40, 24, -24, 8), -1), new GuiTransform(GuiAlign.LEFT_EDGE, new GuiPadding(40, 24, -40 - 150 - 24, 8), -1), PresetTexture.PANEL_INNER.getTexture());
         cvDescTray.setManualOpen(true);
         cvDescTray.setOpenAction(() -> {
