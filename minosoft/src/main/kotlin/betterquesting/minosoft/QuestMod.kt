@@ -1,6 +1,7 @@
 package betterquesting.minosoft
 
 import betterquesting.client.gui2.GuiHome
+import betterquesting.compat.gui.GuiSettings
 import betterquesting.compat.gui.QuestClient
 import betterquesting.compat.gui.QuestGui
 import betterquesting.compat.gui.Resources
@@ -25,6 +26,7 @@ import de.bixilon.minosoft.modding.loader.mod.ModMain
 import de.bixilon.minosoft.protocol.network.session.play.PlaySession
 import de.bixilon.minosoft.protocol.network.session.play.PlaySessionStates
 import de.bixilon.minosoft.protocol.network.session.play.channel.ClientPayloadChannels
+import de.bixilon.minosoft.terminal.RunConfiguration
 import betterquesting.compat.mc.ResourceLocation as QuestLocation
 
 /** The quest book in Minosoft: takes the quests from the server and shows the original's screens. */
@@ -33,18 +35,20 @@ object QuestMod : ModMain() {
     private val CHANNEL = ResourceLocation.of("betterquesting:main")
     private val OPEN = ResourceLocation.of("betterquesting:quests")
     private val SYNC = QuestLocation("betterquesting:main_sync")
-    private val IMAGES = listOf("new_gui", "null_texture", "simple_frames", "default_title", "quest_frames", "editor_icons").map { "betterquesting:textures/gui/$it.png" } +
-        listOf("gui_elements", "gui_themes").map { "bq_standard:textures/gui/$it.png" }
+    private val IMAGES = (listOf("new_gui", "null_texture", "simple_frames", "default_title", "quest_frames", "editor_icons").map { "betterquesting:textures/gui/$it.png" } +
+        listOf("gui_elements", "gui_themes").map { "bq_standard:textures/gui/$it.png" }).map { ResourceLocation.of(it) }
 
     private val state = QuestState()
     private val notices = Notices()
+    private val settings by lazy { Settings(RunConfiguration.home.resolve("config").resolve("betterquesting.properties")) }
     private val registrations = ArrayDeque<AutoCloseable>()
 
     override fun init() {
         Resources.setSource { path -> path.removePrefix("/assets/").split("/", limit = 2).let { assets.getOrNull(ResourceLocation(it[0], it[1])) } }
         registrations += ExternalAssetProviders.register(OWNER) { SharedAssets(assets) }
-        for (image in IMAGES) registrations += UiImages.register(ResourceLocation.of(image))
+        for (image in IMAGES + OwnItem.IMAGES) registrations += UiImages.register(image)
 
+        settings.theme?.let { GuiSettings.curTheme = it }
         PacketTypeRegistry.INSTANCE.initClient()
         PacketTypeRegistry.INSTANCE.setClientEvents(object : ClientEvents {
             override fun databaseChanged() = state.change()
@@ -91,7 +95,7 @@ object QuestMod : ModMain() {
         val session = state.session?.takeIf { it.state == PlaySessionStates.PLAYING } ?: return
         val gui = session.rendering?.context?.renderer?.get(GUIRenderer) ?: return
         val host = QuestScreenHost(state) { GuiHome(null) }
-        host.backend = MinosoftBackend(session, gui, host)
+        host.backend = MinosoftBackend(session, gui, host, settings)
         synchronized(state) { QuestGui.install(host.backend, Player(session)) }
         UiScreens.open(session, OWNER, host)
     }

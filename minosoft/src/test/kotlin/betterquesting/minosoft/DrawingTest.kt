@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import java.nio.file.Path
 
 class DrawingTest {
     @Test
@@ -64,6 +66,14 @@ class DrawingTest {
     fun `text of a quest is not a key`() {
         assertTrue(isKey("gui.back"))
         for (text in listOf("Hint: bring wood.", "one. two", "", "stone")) assertFalse(isKey(text))
+    }
+
+    @Test
+    fun `theme is kept`(@TempDir home: Path) {
+        val file = home.resolve("config/quests.properties")
+        assertNull(Settings(file).theme)
+        Settings(file).theme = "betterquesting:dark"
+        assertEquals("betterquesting:dark", Settings(file).theme)
     }
 
     @Test

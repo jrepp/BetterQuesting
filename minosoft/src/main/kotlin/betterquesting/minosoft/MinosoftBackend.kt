@@ -26,6 +26,7 @@ internal class MinosoftBackend(
     private val session: PlaySession,
     private val gui: GUIRenderer,
     private val host: QuestScreenHost,
+    private val settings: Settings,
 ) : GuiBackend {
     val items = Items(session)
     private val lang = LangFile.bundled("en_US")
@@ -146,6 +147,7 @@ internal class MinosoftBackend(
 
     override fun item(stack: ItemStack, x: Int, y: Int, tintArgb: Int) {
         val area = space.area(x.toDouble(), y.toDouble(), ITEM, ITEM)
+        OwnItem[stack]?.let { own -> return inside(area) { it.sprite(own.sprite, area.left, area.top, area.width, area.height) } }
         val item = items[stack] ?: return unknown(area)
         inside(area) { it.item(item, area.left, area.top, area.width) }
     }
@@ -196,7 +198,7 @@ internal class MinosoftBackend(
 
     override fun lineHeight() = 9
 
-    override fun itemName(stack: ItemStack) = items.name(stack)
+    override fun itemName(stack: ItemStack): String = OwnItem[stack]?.let { lang.translate(it.key) } ?: items.name(stack)
 
     override fun itemTooltip(stack: ItemStack): List<String> {
         val lines = mutableListOf(itemName(stack))
@@ -226,6 +228,10 @@ internal class MinosoftBackend(
         lang.translate(key, *args)?.let { return it }
         if (!isKey(key)) return null
         return session.language.translate(MinosoftLocation.of(key), parent = null, data = args)?.message
+    }
+
+    override fun saveTheme(themeId: String) {
+        settings.theme = themeId
     }
 
     override fun openScreen(screen: GuiScreen?) = host.show(screen)
