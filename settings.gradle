@@ -10,3 +10,7 @@ rootProject.name = 'BetterQuesting'
 
 include 'core'
 include 'fabric'
+include 'gui'
+
+// Needs a built Minosoft, see minosoft/README.md
+if(providers.gradleProperty('minosoftClasspath').isPresent()) include 'minosoft'

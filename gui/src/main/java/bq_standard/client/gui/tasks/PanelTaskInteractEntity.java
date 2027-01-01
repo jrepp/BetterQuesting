@@ -1,0 +1,72 @@
+package bq_standard.client.gui.tasks;
+
+import betterquesting.api.api.QuestingAPI;
+import betterquesting.api2.client.gui.misc.GuiAlign;
+import betterquesting.api2.client.gui.misc.GuiPadding;
+import betterquesting.api2.client.gui.misc.GuiTransform;
+import betterquesting.api2.client.gui.misc.IGuiRect;
+import betterquesting.api2.client.gui.panels.CanvasEmpty;
+import betterquesting.api2.client.gui.panels.content.PanelGeneric;
+import betterquesting.api2.client.gui.panels.content.PanelItemSlot;
+import betterquesting.api2.client.gui.panels.content.PanelTextBox;
+import betterquesting.api2.client.gui.resources.colors.GuiColorStatic;
+import betterquesting.api2.client.gui.resources.textures.GuiTextureColored;
+import betterquesting.api2.client.gui.resources.textures.IGuiTexture;
+import betterquesting.api2.client.gui.themes.presets.PresetColor;
+import betterquesting.api2.client.gui.themes.presets.PresetIcon;
+import bq_standard.client.theme.BQSTextures;
+import bq_standard.tasks.TaskInteractEntity;
+import betterquesting.compat.gui.Minecraft;
+import betterquesting.compat.gui.ItemNames;
+import betterquesting.compat.gui.QuestGui;
+import betterquesting.compat.mc.ItemStack;
+import betterquesting.compat.mc.ResourceLocation;
+
+import java.util.UUID;
+
+public class PanelTaskInteractEntity extends CanvasEmpty
+{
+    private final TaskInteractEntity task;
+    
+    public PanelTaskInteractEntity(IGuiRect rect, TaskInteractEntity task)
+    {
+        super(rect);
+        this.task = task;
+    }
+    
+    @Override
+    public void initPanel()
+    {
+        super.initPanel();
+        
+        // No entity preview; its name takes that place
+        this.addPanel(new PanelTextBox(new GuiTransform(GuiAlign.TOP_EDGE, new GuiPadding(56, 0, 0, -32), 0), QuestGui.backend().entityName(task.entityID)).setAlignment(1).setColor(PresetColor.TEXT_MAIN.getColor()));
+        
+        PanelItemSlot itemSlot = new PanelItemSlot(new GuiTransform(GuiAlign.MID_LEFT, 0, -48, 32, 32, 0), -1, task.targetItem, false, true);
+        this.addPanel(itemSlot);
+        
+        this.addPanel(new PanelGeneric(new GuiTransform(GuiAlign.MID_LEFT, 32, -40, 16, 16, 0), PresetIcon.ICON_RIGHT.getTexture()));
+        
+        UUID playerID = Minecraft.getMinecraft().playerId();
+        int prog = task.getUsersProgress(playerID);
+        this.addPanel(new PanelTextBox(new GuiTransform(GuiAlign.MID_LEFT, 0, -14, 32, 14, 0), prog + "/" + task.required).setAlignment(1).setColor(PresetColor.TEXT_MAIN.getColor()));
+        
+        this.addPanel(new PanelGeneric(new GuiTransform(GuiAlign.MID_LEFT, 0, 0, 24, 24, 0), BQSTextures.HAND_LEFT.getTexture()));
+        this.addPanel(new PanelGeneric(new GuiTransform(GuiAlign.MID_LEFT, 24, 0, 24, 24, 0), BQSTextures.HAND_RIGHT.getTexture()));
+        this.addPanel(new PanelGeneric(new GuiTransform(GuiAlign.MID_LEFT, 0, 24, 24, 24, 0), BQSTextures.ATK_SYMB.getTexture()));
+        this.addPanel(new PanelGeneric(new GuiTransform(GuiAlign.MID_LEFT, 24, 24, 24, 24, 0), BQSTextures.USE_SYMB.getTexture()));
+        
+        IGuiTexture txTick = new GuiTextureColored(PresetIcon.ICON_TICK.getTexture(), new GuiColorStatic(0xFF00FF00));
+        IGuiTexture txCross = new GuiTextureColored(PresetIcon.ICON_CROSS.getTexture(), new GuiColorStatic(0xFFFF0000));
+        
+        this.addPanel(new PanelGeneric(new GuiTransform(GuiAlign.MID_LEFT, 16, 16, 8, 8, 0), task.useOffHand ? txTick : txCross));
+        this.addPanel(new PanelGeneric(new GuiTransform(GuiAlign.MID_LEFT, 40, 16, 8, 8, 0), task.useMainHand ? txTick : txCross));
+        this.addPanel(new PanelGeneric(new GuiTransform(GuiAlign.MID_LEFT, 16, 40, 8, 8, 0), task.onHit ? txTick : txCross));
+        this.addPanel(new PanelGeneric(new GuiTransform(GuiAlign.MID_LEFT, 40, 40, 8, 8, 0), task.onInteract ? txTick : txCross));
+        
+        
+        
+    }
+    
+    
+}

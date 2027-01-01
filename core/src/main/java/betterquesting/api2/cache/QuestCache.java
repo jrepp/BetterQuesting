@@ -228,6 +228,7 @@ public class QuestCache implements INBTSaveLoad<NBTTagCompound>
     
     // TODO: Make this based on a fixed state stored on the quest instead of calculated on demand
     // TODO: Also make this thread safe
+    /** The player is null on a client, which has no edit mode. */
     public static boolean isQuestShown(IQuest quest, UUID uuid, EntityPlayer player)
     {
         if(quest == null || uuid == null)
