@@ -1,6 +1,11 @@
 package bq_standard.tasks;
 
+import betterquesting.compat.annotation.Nonnull;
+import java.util.Collections;
+import betterquesting.api.questing.IQuest;
 import betterquesting.api.questing.tasks.ITask;
+import betterquesting.api2.storage.DBEntry;
+import betterquesting.api2.utils.ParticipantInfo;
 import bq_standard.core.BQ_Standard;
 import bq_standard.tasks.factory.FactoryTaskCheckbox;
 import betterquesting.compat.nbt.NBTTagCompound;
@@ -56,6 +61,11 @@ public class TaskCheckbox implements ITask
 	}
 
 	@Override
+	public void detect(ParticipantInfo pInfo, DBEntry<IQuest> quest)
+	{
+	}
+
+	@Override
 	public NBTTagCompound writeToNBT(NBTTagCompound nbt)
 	{
 		return nbt;
@@ -96,5 +106,7 @@ public class TaskCheckbox implements ITask
 			}
 		}
 	}
+ 
+
  
 }

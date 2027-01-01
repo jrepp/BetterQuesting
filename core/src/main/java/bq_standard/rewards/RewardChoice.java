@@ -1,12 +1,19 @@
 package bq_standard.rewards;
 
+import betterquesting.compat.ItemResolver;
+import betterquesting.api.api.QuestingAPI;
+import betterquesting.api.questing.IQuest;
 import betterquesting.api.questing.rewards.IReward;
 import betterquesting.api.utils.BigItemStack;
 import betterquesting.api.utils.JsonHelper;
+import betterquesting.api2.storage.DBEntry;
+import bq_standard.core.BQ_Standard;
 import bq_standard.rewards.factory.FactoryRewardChoice;
+import betterquesting.compat.EntityPlayer;
 import betterquesting.compat.nbt.NBTTagCompound;
 import betterquesting.compat.nbt.NBTTagList;
 import betterquesting.compat.mc.ResourceLocation;
+import betterquesting.compat.log.Level;
 
 import java.util.*;
 
@@ -44,6 +51,56 @@ public class RewardChoice implements IReward
 	public void setSelection(UUID uuid, int value)
 	{
 		selected.put(uuid, value);
+	}
+	
+	@Override
+	public boolean canClaim(EntityPlayer player, DBEntry<IQuest> quest)
+	{
+		if(!selected.containsKey(QuestingAPI.getQuestingUUID(player))) return false;
+		
+		int tmp = selected.get(QuestingAPI.getQuestingUUID(player));
+		return choices.size() <= 0 || (tmp >= 0 && tmp < choices.size() && getRefusal(player, quest) == null);
+	}
+	
+	@Override
+	public String getRefusal(EntityPlayer player, DBEntry<IQuest> quest)
+	{
+		int tmp = getSelecton(QuestingAPI.getQuestingUUID(player));
+		if(tmp < 0 || tmp >= choices.size()) return null;
+		return ItemResolver.getInstance().resolve(choices.get(tmp).getBaseStack()).isEmpty() ? "betterquesting.refuse.unknown_item" : null;
+	}
+
+	@Override
+	public void claimReward(EntityPlayer player, DBEntry<IQuest> quest)
+	{
+		UUID playerID = QuestingAPI.getQuestingUUID(player);
+		
+		if(choices.size() <= 0)
+		{
+			return;
+		} else if(!selected.containsKey(playerID))
+		{
+			return;
+		}
+		
+		int tmp = selected.get(playerID);
+		
+		if(tmp < 0 || tmp >= choices.size())
+		{
+			BQ_Standard.logger.log(Level.ERROR, "Choice reward was forcibly claimed with invalid choice", new IllegalStateException());
+			return;
+		}
+		
+		BigItemStack stack = choices.get(tmp);
+		stack = stack == null? null : stack.copy();
+		
+		if(stack == null || stack.stackSize <= 0)
+		{
+			BQ_Standard.logger.log(Level.WARN, "Claimed reward choice was null or was 0 in size!");
+			return;
+		}
+		
+		GiveItems.give(player, stack);
 	}
 	
 	@Override

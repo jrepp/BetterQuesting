@@ -25,6 +25,12 @@ public class FluidStack
         return nbt;
     }
 
+    /** Same fluid and tag, whatever the amount. */
+    public boolean isFluidEqual(FluidStack other)
+    {
+        return other != null && fluidName.equals(other.fluidName) && java.util.Objects.equals(tag, other.tag);
+    }
+
     public FluidStack copy()
     {
         FluidStack stack = new FluidStack(fluidName, amount);

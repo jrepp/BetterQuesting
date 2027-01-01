@@ -1,18 +1,29 @@
 package bq_standard.tasks;
 
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.Collections;
+import betterquesting.api.questing.IQuest;
 import betterquesting.api.questing.tasks.ITask;
 import betterquesting.api.utils.BigItemStack;
+import betterquesting.api.utils.ItemComparison;
 import betterquesting.api.utils.JsonHelper;
+import betterquesting.api2.storage.DBEntry;
+import betterquesting.api2.utils.ParticipantInfo;
 import bq_standard.core.BQ_Standard;
 import bq_standard.tasks.factory.FactoryTaskCrafting;
+import betterquesting.compat.mc.ItemStack;
 import betterquesting.compat.nbt.NBTTagCompound;
 import betterquesting.compat.nbt.NBTTagInt;
 import betterquesting.compat.nbt.NBTTagList;
 import betterquesting.compat.nbt.NBTTagString;
 import betterquesting.compat.mc.NonNullList;
 import betterquesting.compat.mc.ResourceLocation;
+import betterquesting.compat.mc.Tuple;
 import betterquesting.compat.log.Level;
 
+import betterquesting.compat.annotation.Nonnull;
 import betterquesting.compat.annotation.Nullable;
 import java.util.*;
 
@@ -50,7 +61,89 @@ public class TaskCrafting implements ITask
 	{
 		return "bq_standard.task.crafting";
 	}
+
+	@Override
+	public void detect(ParticipantInfo pInfo, DBEntry<IQuest> quest)
+	{
+	    pInfo.ALL_UUIDS.forEach((uuid) -> {
+            if(isComplete(uuid)) return;
+            
+            int[] tmp = getUsersProgress(uuid);
+            for(int i = 0; i < requiredItems.size(); i++)
+            {
+                BigItemStack rStack = requiredItems.get(i);
+                if(tmp[i] < rStack.stackSize) return;
+            }
+            setComplete(uuid);
+        });
+	    
+	    pInfo.markDirtyParty(Collections.singletonList(quest.getID()));
+	}
+
+	public void onItemCraft(ParticipantInfo pInfo, DBEntry<IQuest> quest, ItemStack stack)
+    {
+        if(!allowCraft) return;
+        onItemInternal(pInfo, quest, stack);
+    }
+    
+	public void onItemSmelt(ParticipantInfo pInfo, DBEntry<IQuest> quest, ItemStack stack)
+    {
+        if(!allowSmelt) return;
+        onItemInternal(pInfo, quest, stack);
+    }
+    
+	public void onItemAnvil(ParticipantInfo pInfo, DBEntry<IQuest> quest, ItemStack stack)
+    {
+        if(!allowAnvil) return;
+        onItemInternal(pInfo, quest, stack);
+    }
+    
+	private void onItemInternal(ParticipantInfo pInfo, DBEntry<IQuest> quest, ItemStack stack)
+	{
+	    if(stack.isEmpty()) return;
+		
+        final List<Tuple<UUID, int[]>> progress = getBulkProgress(pInfo.ALL_UUIDS);
+        boolean changed = false;
+        
+		for(int i = 0; i < requiredItems.size(); i++)
+		{
+			final BigItemStack rStack = requiredItems.get(i);
+			final int index = i;
+			
+			if(ItemComparison.Matches(rStack, stack, !ignoreNBT, partialMatch))
+			{
+			    progress.forEach((entry) -> {
+			        if(entry.getSecond()[index] >= rStack.stackSize) return;
+			        entry.getSecond()[index] = Math.min(entry.getSecond()[index] + stack.getCount(), rStack.stackSize);
+                });
+			    changed = true;
+			}
+		}
+		
+		if(changed)
+        {
+		    setBulkProgress(progress);
+            detect(pInfo, quest);
+        }
+	}
+
+	private void setBulkProgress(@Nonnull List<Tuple<UUID, int[]>> list)
+    {
+        list.forEach((entry) -> setUserProgress(entry.getFirst(), entry.getSecond()));
+    }
 	
+	private List<Tuple<UUID, int[]>> getBulkProgress(@Nonnull List<UUID> uuids)
+    {
+        List<Tuple<UUID, int[]>> list = new ArrayList<>();
+        uuids.forEach((key) -> list.add(new Tuple<>(key, getUsersProgress(key))));
+        return list;
+    }
+	
+	private void setUserProgress(UUID uuid, int[] progress)
+	{
+		userProgress.put(uuid, progress);
+	}
+
 	@Override
 	public NBTTagCompound writeToNBT(NBTTagCompound nbt)
 	{
@@ -187,10 +280,15 @@ public class TaskCrafting implements ITask
         }
 	}
  
+
+	
 	public int[] getUsersProgress(UUID uuid)
 	{
 		int[] progress = userProgress.get(uuid);
 		return progress == null || progress.length != requiredItems.size()? new int[requiredItems.size()] : progress;
 	}
 	
+
+    
+
 }

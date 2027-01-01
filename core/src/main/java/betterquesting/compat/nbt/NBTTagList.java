@@ -31,6 +31,12 @@ public class NBTTagList extends NBTBase implements Iterable<NBTBase>
         tagList.add(nbt);
     }
 
+    public void set(int idx, NBTBase nbt)
+    {
+        if(idx < 0 || idx >= tagList.size() || nbt.getId() != tagType) return;
+        tagList.set(idx, nbt);
+    }
+
     public NBTBase get(int idx) { return tagList.get(idx); }
     public int tagCount() { return tagList.size(); }
     public int getTagType() { return tagType; }

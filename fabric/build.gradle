@@ -1,0 +1,87 @@
+plugins {
+    id 'fabric-loom' version '1.17.17'
+}
+
+base {
+    archivesName = 'betterquesting-fabric'
+}
+
+version = '3.5.329'
+
+repositories {
+    mavenCentral()
+    maven { url = 'https://maven.fabricmc.net/' }
+}
+
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.compileClasspath + sourceSets.main.output
+        runtimeClasspath += sourceSets.main.runtimeClasspath + sourceSets.main.output
+    }
+    test {
+        compileClasspath += sourceSets.main.compileClasspath
+        runtimeClasspath += sourceSets.main.runtimeClasspath
+    }
+}
+
+loom {
+    mods {
+        betterquesting {
+            sourceSet sourceSets.main
+        }
+        betterquesting_gametest {
+            sourceSet sourceSets.gametest
+        }
+    }
+    runs {
+        // The game test server opens no port
+        gametest {
+            server()
+            name 'Game tests'
+            source sourceSets.gametest
+            vmArg '-Dfabric-api.gametest'
+            vmArg "-Dfabric-api.gametest.report-file=${layout.buildDirectory.get()}/gametest.xml"
+            runDir 'build/gametest'
+        }
+    }
+}
+
+dependencies {
+    minecraft 'com.mojang:minecraft:1.20.4'
+    mappings loom.officialMojangMappings()
+    modImplementation 'net.fabricmc:fabric-loader:0.15.11'
+    modImplementation 'net.fabricmc.fabric-api:fabric-api:0.97.3+1.20.4'
+
+    implementation project(':core')
+    include project(':core')
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.14.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.14.4'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+}
+
+test {
+    useJUnitPlatform()
+    inputs.property 'bqPrivateData', System.getenv('BQ_PRIVATE_DATA') ?: ''
+    testLogging.showStandardStreams = true
+}
+
+// The English messages are the original's own language files
+processResources {
+    from('../original/better-questing/src/main/resources/assets/betterquesting/lang/en_us.lang') {
+        into 'betterquesting/lang'
+        rename { 'betterquesting.lang' }
+    }
+    from('../original/standard-expansion/src/main/resources/assets/bq_standard/lang/en_us.lang') {
+        into 'betterquesting/lang'
+        rename { 'bq_standard.lang' }
+    }
+}
+
+// Each run of the game tests starts with a new world: scores and quest files would carry over
+tasks.named('runGametest') {
+    doFirst { delete layout.buildDirectory.dir('gametest/world') }
+}

@@ -1,9 +1,14 @@
 package bq_standard.rewards;
 
+import betterquesting.api.questing.IQuest;
 import betterquesting.api.questing.rewards.IReward;
+import betterquesting.api2.storage.DBEntry;
+import bq_standard.core.BQ_Standard;
 import bq_standard.rewards.factory.FactoryRewardScoreboard;
+import betterquesting.compat.EntityPlayer;
 import betterquesting.compat.nbt.NBTTagCompound;
 import betterquesting.compat.mc.ResourceLocation;
+import betterquesting.compat.log.Level;
 
 public class RewardScoreboard implements IReward
 {
@@ -22,6 +27,18 @@ public class RewardScoreboard implements IReward
 	public String getUnlocalisedName()
 	{
 		return "bq_standard.reward.scoreboard";
+	}
+	
+	@Override
+	public boolean canClaim(EntityPlayer player, DBEntry<IQuest> quest)
+	{
+		return true;
+	}
+	
+	@Override
+	public void claimReward(EntityPlayer player, DBEntry<IQuest> quest)
+	{
+		player.changeScore(score, type, value, relative);
 	}
 	
 	@Override

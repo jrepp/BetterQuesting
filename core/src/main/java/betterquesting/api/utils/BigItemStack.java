@@ -1,5 +1,7 @@
 package betterquesting.api.utils;
 
+import java.util.List;
+import java.util.ArrayList;
 import betterquesting.compat.mc.Block;
 import betterquesting.compat.mc.Item;
 import betterquesting.compat.mc.ItemStack;
@@ -104,6 +106,26 @@ public class BigItemStack
 	public boolean HasTagCompound()
 	{
 		return baseStack.hasTagCompound();
+	}
+	
+	/**
+	 * Splits a live stack of this size into stacks of at most the item's size
+	 */
+	public List<ItemStack> getCombinedStacks(ItemStack live, int maxSize)
+	{
+		List<ItemStack> list = new ArrayList<>();
+		int tmp1 = Math.max(1, stackSize); // Guarantees this method will return at least 1 item
+		
+		while(tmp1 > 0)
+		{
+			int size = Math.min(tmp1, maxSize);
+			ItemStack stack = live.copy();
+			stack.setCount(size);
+			list.add(stack);
+			tmp1 -= size;
+		}
+		
+		return list;
 	}
 	
 	public BigItemStack copy()

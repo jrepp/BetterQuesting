@@ -1,7 +1,13 @@
 package bq_standard.tasks;
 
 import betterquesting.api.questing.tasks.ITask;
-
+import betterquesting.compat.Entity;
+import java.util.UUID;
+import java.util.Collections;
+import betterquesting.api.questing.IQuest;
+import betterquesting.api.utils.ItemComparison;
+import betterquesting.api2.storage.DBEntry;
+import betterquesting.api2.utils.ParticipantInfo;
 import bq_standard.core.BQ_Standard;
 import bq_standard.tasks.factory.FactoryTaskMeeting;
 import betterquesting.compat.nbt.NBTTagCompound;
@@ -10,10 +16,11 @@ import betterquesting.compat.nbt.NBTTagString;
 import betterquesting.compat.mc.ResourceLocation;
 import betterquesting.compat.log.Level;
 
+import betterquesting.compat.annotation.Nonnull;
 import betterquesting.compat.annotation.Nullable;
 import java.util.*;
 
-public class TaskMeeting implements ITask
+public class TaskMeeting implements ITask, ITaskTickable
 {
 	private final Set<UUID> completeUsers = new TreeSet<>();
 	
@@ -63,7 +70,37 @@ public class TaskMeeting implements ITask
             completeUsers.remove(uuid);
         }
 	}
+
+	@Override
+	public void tickTask(@Nonnull ParticipantInfo pInfo, DBEntry<IQuest> quest)
+	{
+		if(pInfo.PLAYER.ticksExisted%60 == 0) detect(pInfo, quest);
+	}
 	
+	@Override
+	public void detect(@Nonnull ParticipantInfo pInfo, DBEntry<IQuest> quest)
+	{
+		if(!pInfo.PLAYER.isEntityAlive()) return;
+		
+		int n = 0;
+		
+		for(Entity entity : pInfo.PLAYER.getNearbyEntities(range))
+		{
+			if(!entity.isType(idName, subtypes)) continue;
+			
+			if(!ignoreNBT && !ItemComparison.CompareNBTTag(targetTags, entity.writeToNBT(), true)) continue;
+			
+			if(++n >= amount)
+			{
+			    pInfo.ALL_UUIDS.forEach((uuid) -> {
+			        if(!isComplete(uuid)) setComplete(uuid);
+                });
+			    pInfo.markDirtyParty(Collections.singletonList(quest.getID()));
+				return;
+			}
+		}
+	}
+
 	@Override
 	public NBTTagCompound writeToNBT(NBTTagCompound json)
 	{

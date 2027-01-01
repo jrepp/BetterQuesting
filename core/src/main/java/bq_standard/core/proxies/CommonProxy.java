@@ -32,12 +32,21 @@ import bq_standard.tasks.factory.FactoryTaskXP;
 /** The type registration of the expansion. Events, network and GUI registration are not ported. */
 public class CommonProxy
 {
-    private boolean registered = false;
+    // Once per JVM: the server side and the client side both ask for it
+    private static boolean registered = false;
 
-    public synchronized void registerExpansion()
+    public void registerExpansion()
     {
-        if(registered) return;
-        registered = true;
+        synchronized(CommonProxy.class)
+        {
+            if(registered) return;
+            registered = true;
+            register();
+        }
+    }
+
+    private static void register()
+    {
 
         IRegistry<IFactoryData<ITask, NBTTagCompound>, ITask> taskReg = TaskRegistry.INSTANCE;
         taskReg.register(FactoryTaskBlockBreak.INSTANCE);

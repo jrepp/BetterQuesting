@@ -1,0 +1,7 @@
+betterquesting.refuse.unknown_item=This reward has an item that does not exist here. It stays unclaimed.
+betterquesting.refuse.bad_command=This reward has a command that does not work here. It stays unclaimed.
+betterquesting.refuse.editing=Editing quests over the network is not supported yet.
+betterquesting.refuse.not_op=You need to be OP to edit quests!
+betterquesting.refuse.guide_book=The guide book is not ported yet.
+betterquesting.lives.last=This is your last life!
+betterquesting.lives.remaining=%s lives remaining!

@@ -1,18 +1,31 @@
 package bq_standard.tasks;
 
+import betterquesting.compat.BlockState;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.Collections;
+import betterquesting.api.questing.IQuest;
 import betterquesting.api.questing.tasks.ITask;
+import betterquesting.api.utils.ItemComparison;
+import betterquesting.api2.storage.DBEntry;
+import betterquesting.api2.utils.ParticipantInfo;
 import bq_standard.NbtBlockType;
 import bq_standard.core.BQ_Standard;
 import bq_standard.tasks.factory.FactoryTaskBlockBreak;
 import betterquesting.compat.mc.Block;
 import betterquesting.compat.mc.Blocks;
+import betterquesting.compat.mc.ItemStack;
 import betterquesting.compat.nbt.NBTTagCompound;
 import betterquesting.compat.nbt.NBTTagInt;
 import betterquesting.compat.nbt.NBTTagList;
 import betterquesting.compat.nbt.NBTTagString;
 import betterquesting.compat.mc.ResourceLocation;
+import betterquesting.compat.mc.Tuple;
+import betterquesting.compat.mc.OreDictionary;
 import betterquesting.compat.log.Level;
 
+import betterquesting.compat.annotation.Nonnull;
 import betterquesting.compat.annotation.Nullable;
 import java.util.*;
 
@@ -50,7 +63,74 @@ public class TaskBlockBreak implements ITask
 	{
 		return "bq_standard.task.block_break";
 	}
+
+	@Override
+	public void detect(ParticipantInfo pInfo, DBEntry<IQuest> quest)
+	{
+	    pInfo.ALL_UUIDS.forEach((uuid) -> {
+            if(isComplete(uuid)) return;
+            
+            int[] tmp = getUsersProgress(uuid);
+            for(int i = 0; i < blockTypes.size(); i++)
+            {
+                NbtBlockType block = blockTypes.get(i);
+                if(block != null && tmp[i] < block.n) return;
+            }
+            setComplete(uuid);
+        });
+	    
+	    pInfo.markDirtyParty(Collections.singletonList(quest.getID()));
+	}
+
+	public void onBlockBreak(ParticipantInfo pInfo, DBEntry<IQuest> quest, BlockState state)
+	{
+		NBTTagCompound tags = state.getTileData();
+		
+        final List<Tuple<UUID, int[]>> progress = getBulkProgress(pInfo.ALL_UUIDS);
+        boolean changed = false;
+		
+		for(int i = 0; i < blockTypes.size(); i++)
+		{
+			NbtBlockType targetBlock = blockTypes.get(i);
+			
+			boolean oreMatch = targetBlock.oreDict.length() > 0 && state.matchesOre(targetBlock.oreDict);
+			final int index = i;
+			
+			if((oreMatch || state.matches(targetBlock.b.getRegistryName(), targetBlock.m)) && ItemComparison.CompareNBTTag(targetBlock.tags, tags, true))
+			{
+			    progress.forEach((entry) -> {
+			        if(entry.getSecond()[index] >= targetBlock.n) return;
+			        entry.getSecond()[index]++;
+                });
+			    changed = true;
+				break; // NOTE: We're only tracking one break at a time so doing all the progress setting above is fine
+			}
+		}
+		
+		if(changed)
+        {
+            setBulkProgress(progress);
+            detect(pInfo, quest);
+        }
+	}
+
+	private void setBulkProgress(@Nonnull List<Tuple<UUID, int[]>> list)
+    {
+        list.forEach((entry) -> setUserProgress(entry.getFirst(), entry.getSecond()));
+    }
 	
+	private List<Tuple<UUID, int[]>> getBulkProgress(@Nonnull List<UUID> uuids)
+    {
+        List<Tuple<UUID, int[]>> list = new ArrayList<>();
+        uuids.forEach((key) -> list.add(new Tuple<>(key, getUsersProgress(key))));
+        return list;
+    }
+	
+	private void setUserProgress(UUID uuid, int[] progress)
+	{
+		userProgress.put(uuid, progress);
+	}
+
 	@Override
 	public NBTTagCompound writeToNBT(NBTTagCompound nbt)
 	{
@@ -79,7 +159,7 @@ public class TaskBlockBreak implements ITask
 		if(nbt.hasKey("blockID", 8))
 		{
 			Block targetBlock = new Block(nbt.getString("blockID"));
-			targetBlock = !targetBlock.equals(Blocks.AIR) ? targetBlock : Blocks.LOG;
+			targetBlock = targetBlock != Blocks.AIR ? targetBlock : Blocks.LOG;
 			int targetMeta = nbt.getInteger("blockMeta");
 			NBTTagCompound targetNbt = nbt.getCompoundTag("blockNBT");
 			int targetNum = nbt.getInteger("amount");
@@ -194,10 +274,15 @@ public class TaskBlockBreak implements ITask
         }
 	}
 
+
+	
 	public int[] getUsersProgress(UUID uuid)
 	{
 		int[] progress = userProgress.get(uuid);
 		return progress == null || progress.length != blockTypes.size()? new int[blockTypes.size()] : progress;
 	}
 	
+
+    
+
 }
