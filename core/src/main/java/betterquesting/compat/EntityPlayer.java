@@ -4,6 +4,7 @@ import betterquesting.api2.cache.QuestCache;
 import betterquesting.compat.mc.EnumHand;
 import betterquesting.compat.mc.ItemStack;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
 
@@ -36,6 +37,12 @@ public abstract class EntityPlayer
     }
 
     public boolean isFake() { return false; }
+    /** Does the player's client have this mod, so that it can show windows? */
+    public boolean hasQuestClient() { return false; }
+    /** A sound at the player, which those nearby hear too. */
+    public void playSound(String sound) {}
+    /** Rolls a vanilla loot table for the player. The result is live stacks, none if there is no such table. */
+    public List<ItemStack> rollLootTable(String table) { return Collections.emptyList(); }
     public boolean isEntityAlive() { return true; }
 
     // === Experience ===

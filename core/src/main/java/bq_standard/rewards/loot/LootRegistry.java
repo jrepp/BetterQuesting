@@ -7,6 +7,7 @@ import betterquesting.compat.nbt.NBTTagCompound;
 import betterquesting.compat.nbt.NBTTagList;
 
 import betterquesting.compat.annotation.Nullable;
+import java.util.function.Predicate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -50,15 +51,23 @@ public class LootRegistry extends SimpleDatabase<LootGroup> implements INBTParti
 	 */
     public LootGroup getWeightedGroup(float weight, Random rand)
     {
-        final int total = getTotalWeight();
+        return getWeightedGroup(weight, rand, (group) -> true);
+    }
+    
+    /** As in the original, among only the groups the filter lets through. */
+    public LootGroup getWeightedGroup(float weight, Random rand, Predicate<LootGroup> filter)
+    {
+		List<DBEntry<LootGroup>> sorted = new ArrayList<>(getEntries());
+		sorted.removeIf((entry) -> !filter.test(entry.getValue()));
+		sorted.sort(groupSorter);
+		
+		int total = 0;
+		for(DBEntry<LootGroup> entry : sorted) total += entry.getValue().weight;
         
         if(total <= 0) return null;
 		
 		float r = rand.nextFloat() * total/4F + weight*total*0.75F;
 		int cnt = 0;
-		
-		List<DBEntry<LootGroup>> sorted = new ArrayList<>(getEntries());
-		sorted.sort(groupSorter);
 		
 		for(DBEntry<LootGroup> entry : sorted)
 		{

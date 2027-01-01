@@ -33,6 +33,12 @@ final class Messages
         }
     }
 
+    /** The original English text of a key, or the key itself. */
+    static String english(String key)
+    {
+        return ENGLISH.getOrDefault(key, key);
+    }
+
     static Component of(String key, Object... args)
     {
         Object[] plain = new Object[args.length];

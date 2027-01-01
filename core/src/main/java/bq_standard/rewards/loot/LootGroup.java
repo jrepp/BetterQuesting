@@ -9,6 +9,8 @@ import bq_standard.rewards.loot.LootGroup.LootEntry;
 import betterquesting.compat.nbt.NBTTagCompound;
 import betterquesting.compat.nbt.NBTTagList;
 
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -32,6 +34,40 @@ public class LootGroup extends SimpleDatabase<LootEntry> implements INBTSaveLoad
 			{
 				return entry.getValue().items;
 			}
+		}
+		
+		return Collections.emptyList();
+	}
+	
+	/** Is there an entry with an item that can be given? */
+	public boolean canReward(Predicate<BigItemStack> exists)
+	{
+		return getEntries().stream().anyMatch((entry) -> entry.getValue().items.stream().anyMatch(exists));
+	}
+	
+	/**
+	 * As {@link #getRandomReward(Random)} among only the items that can be given: the others are left out, and with them
+	 * the entries that have none left. The same odds as rolling again until something can be given.
+	 */
+	public List<BigItemStack> getRandomReward(Random rand, Predicate<BigItemStack> exists)
+	{
+		List<LootEntry> entries = new ArrayList<>();
+		int total = 0;
+		
+		for(DBEntry<LootEntry> entry : getEntries())
+		{
+			if(entry.getValue().items.stream().noneMatch(exists)) continue;
+			entries.add(entry.getValue());
+			total += entry.getValue().weight;
+		}
+		
+		float r = rand.nextFloat() * total;
+		int cnt = 0;
+		
+		for(LootEntry entry : entries)
+		{
+			cnt += entry.weight;
+			if(cnt >= r) return entry.items.stream().filter(exists).collect(Collectors.toList());
 		}
 		
 		return Collections.emptyList();

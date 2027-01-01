@@ -8,6 +8,7 @@ import betterquesting.compat.mc.Item;
 import betterquesting.compat.mc.ItemStack;
 import betterquesting.compat.mc.OreDictionary;
 import betterquesting.compat.nbt.NBTTagCompound;
+import betterquesting.items.QuestItems;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.mojang.serialization.Dynamic;
@@ -108,8 +109,17 @@ public class FabricItemResolver extends ItemResolver
         return cache.computeIfAbsent(key, (k) -> convert(saved)).stream().map(ItemStack::copy).toList();
     }
 
+    @Override
+    public String getName(ItemStack live)
+    {
+        return Stacks.toMinecraft(live).getHoverName().getString();
+    }
+
     private List<ItemStack> convert(ItemStack saved)
     {
+        ItemStack quest = QuestItems.toLive(saved, Messages::english);
+        if(quest != null) return List.of(quest);
+
         String id = saved.getItem().getRegistryName().toLowerCase(Locale.ROOT);
         if(!id.contains(":")) id = "minecraft:" + id;
         int damage = saved.getItemDamage();

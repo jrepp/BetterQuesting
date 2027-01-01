@@ -1,5 +1,6 @@
 package betterquesting.api.utils;
 
+import betterquesting.items.QuestItems;
 import betterquesting.compat.ItemResolver;
 import betterquesting.compat.mc.ItemStack;
 import betterquesting.compat.nbt.*;
@@ -25,6 +26,12 @@ public class ItemComparison
     	{
     		return true;
     	} else if(stack1 == null || stack2 == null)
+    	{
+    		return false;
+    	}
+    	
+    	// A loot chest is not a chest, and a heart is not what it looks like, whatever else is ignored
+    	if(QuestItems.lootChest(stack1) != QuestItems.lootChest(stack2) || QuestItems.extraLife(stack1) != QuestItems.extraLife(stack2))
     	{
     		return false;
     	}
@@ -229,6 +236,6 @@ public class ItemComparison
         }
         
         String ore = required.getOreDict();
-        return !ore.isEmpty() && resolver.oreMatches(ore, live) && (!nbtCheck || CompareNBTTagCompound(live.getTagCompound(), required.GetTagCompound(), partialNBT));
+        return !ore.isEmpty() && !QuestItems.isQuestItem(live) && resolver.oreMatches(ore, live) && (!nbtCheck || CompareNBTTagCompound(live.getTagCompound(), required.GetTagCompound(), partialNBT));
     }
 }

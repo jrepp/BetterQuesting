@@ -36,9 +36,9 @@ public enum BQSTextures
 		return this.key;
 	}
 	
-	public static void registerTextures()
+	// The registry passes itself in, as it calls this while it is still being made
+	public static void registerTextures(IThemeRegistry tReg)
     {
-        IThemeRegistry tReg = ThemeRegistry.INSTANCE;
         tReg.setDefaultTexture(LOOT_CHEST.key, new SimpleTexture(TX_UI_ELEMENTS, new GuiRectangle(0, 0, 128, 68)));
         tReg.setDefaultTexture(LOOT_GLOW.key, new SimpleTexture(TX_UI_ELEMENTS, new GuiRectangle(128, 0, 32, 32)));
         
