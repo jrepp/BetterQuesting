@@ -14,6 +14,26 @@ import java.nio.file.Path
 
 class DrawingTest {
     @Test
+    fun `pack icons require an exact untagged zero-damage item and an existing texture`(@TempDir root: Path) {
+        val stack = betterquesting.compat.mc.ItemStack(NBTTagCompound().apply {
+            setString("id", "demo:part")
+            setByte("Count", 1)
+        })
+        val image = root.resolve("assets/betterquesting/textures/quest_icons/demo/part.png")
+        java.nio.file.Files.createDirectories(image.parent)
+        java.nio.file.Files.createFile(image)
+        java.nio.file.Files.write(root.resolve("icons.txt"), listOf("demo:part", "demo:absent", "demo:../escape"))
+        val icons = BookIcons.read(root)
+        assertEquals(1, icons.images.size)
+        assertEquals("betterquesting:textures/quest_icons/demo/part.png", icons[stack]?.image.toString())
+        stack.itemDamage = 1
+        assertNull(icons[stack])
+        stack.itemDamage = 0
+        stack.setTagCompound(NBTTagCompound().apply { setString("type", "other") })
+        assertNull(icons[stack])
+    }
+
+    @Test
     fun `moving after scaling moves in scaled units`() {
         val space = Space().translate(10.0, 20.0).scale(2.0, 2.0).translate(3.0, 4.0)
         assertEquals(Area(16.0f, 28.0f, 26.0f, 30.0f), space.area(0.0, 0.0, 5.0, 1.0))

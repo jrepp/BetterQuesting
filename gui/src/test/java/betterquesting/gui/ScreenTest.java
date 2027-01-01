@@ -136,6 +136,7 @@ class ScreenTest
     private void openChapter(String name)
     {
         clickText("Quests");
+        settle();
         assertInstanceOf(GuiQuestLines.class, screen.currentScreen());
         // The chapter tray is open on a first visit only, later the last chapter is shown
         if(!shows(name)) sidebar(0);
@@ -187,9 +188,23 @@ class ScreenTest
     }
 
     @Test
+    void firstVisitShowsChaptersWithoutClickingTheBookmark() throws ReflectiveOperationException
+    {
+        // A previous test may have retained the last chapter across screen instances.
+        var selection = GuiQuestLines.class.getDeclaredField("selectedLineId");
+        selection.setAccessible(true);
+        selection.setInt(null, -1);
+        clickText("Quests");
+        settle();
+        assertTrue(shows("The Orchard"));
+        assertTrue(shows("The Lighthouse"));
+    }
+
+    @Test
     void questLinesListChaptersAndDrawQuestsAndDependencies()
     {
         clickText("Quests");
+        settle();
         if(!shows("The Orchard")) sidebar(0); // a chapter left over from an earlier visit keeps the tray shut
         settle();
         assertTrue(shows("The Orchard"));
@@ -402,6 +417,7 @@ class ScreenTest
         shot("midnight_home", 190, 236);
 
         clickText("Quests");
+        settle();
         if(!shows("The Lighthouse")) sidebar(0);
         settle();
         shot("midnight_chapters", 100, 48);

@@ -148,7 +148,16 @@ internal class MinosoftBackend(
     override fun item(stack: ItemStack, x: Int, y: Int, tintArgb: Int) {
         val area = space.area(x.toDouble(), y.toDouble(), ITEM, ITEM)
         OwnItem[stack]?.let { own -> return inside(area) { it.sprite(own.sprite, area.left, area.top, area.width, area.height) } }
-        val item = items[stack] ?: return unknown(area)
+        val item = items[stack]
+        if (item == null) {
+            val icon = QuestMod.icons[stack] ?: return unknown(area)
+            if (gui.context.textures.static[icon.image] == null) return unknown(area)
+            return inside(area) {
+                it.sprite(icon, area.left, area.top, area.width, area.height)
+                // Retain the missing-item signal even when the original art is available.
+                it.outline(area.left, area.top, area.width, area.height, UNKNOWN_EDGE)
+            }
+        }
         inside(area) { it.item(item, area.left, area.top, area.width) }
     }
 
