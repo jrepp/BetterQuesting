@@ -1,6 +1,6 @@
 package betterquesting.fabric.mixin;
 
-import betterquesting.fabric.QuestItemUse;
+import betterquesting.server.QuestItemUse;
 import com.mojang.datafixers.util.Pair;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.Container;

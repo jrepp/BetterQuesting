@@ -1,6 +1,6 @@
 package betterquesting.fabric.mixin;
 
-import betterquesting.fabric.QuestItemUse;
+import betterquesting.server.QuestItemUse;
 import net.minecraft.core.dispenser.DefaultDispenseItemBehavior;
 import net.minecraft.core.dispenser.DispenseItemBehavior;
 import net.minecraft.world.item.ItemStack;

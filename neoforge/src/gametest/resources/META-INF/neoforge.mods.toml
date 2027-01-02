@@ -1,0 +1,15 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "betterquesting_gametest"
+version = "3.5.329"
+displayName = "Better Questing tests"
+
+[[dependencies.betterquesting_gametest]]
+modId = "betterquesting"
+type = "required"
+versionRange = "[3.5.329,)"
+ordering = "AFTER"
+side = "BOTH"

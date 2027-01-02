@@ -45,11 +45,18 @@ they are.
 | --- | --- | --- |
 | `core` | Data model, rules, files and messages | No Minecraft and no mod loader |
 | `gui` | Panel framework, themes and screens | `core` |
-| `fabric` | Server for Minecraft 1.20.4: events, commands, saving, network | `core`, Fabric API |
+| `server` | Commands, saving, items, entities and what happens in the game. Not a module: both servers compile it | `core`, Minecraft |
+| `fabric` | Server for Minecraft 1.20.4: events and network | `core`, `server`, Fabric API |
+| `neoforge` | Server for Minecraft 1.21.1: events and network | `core`, `server`, NeoForge |
 | `minosoft` | Draws the screens and sends input | `gui`, Minosoft |
 
 The screens live in `gui` because Minosoft cannot run classes that use the Minecraft client. A client for the original
-game can be added later in the same way, and so can a NeoForge server.
+game can be added later in the same way.
+
+What Minecraft 1.20.4 and 1.21.1 do differently is in two classes that each server module has for itself: `Version` and
+`Stacks`. Since 1.20.5 items have components instead of a tag. `Stacks` shows them to the rules as entries of one tag, so
+that the rules and the files stay as they are. The game tests are shared too: `gradlew :fabric:runGametest
+:neoforge:runGametest`.
 
 ## Steps
 

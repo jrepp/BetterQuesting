@@ -1,0 +1,1 @@
+{"required": true, "package": "betterquesting.server.mixin", "compatibilityLevel": "JAVA_17", "mixins": ["AbstractHorseMixin", "AnvilMenuMixin", "FurnaceFuelMixin", "FurnaceResultSlotMixin", "ItemStackMixin", "PlayerAdvancementsMixin", "ResultSlotMixin", "TamableAnimalMixin"], "injectors": {"defaultRequire": 1}}

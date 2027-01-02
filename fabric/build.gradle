@@ -63,23 +63,7 @@ tasks.withType(JavaCompile).configureEach {
     options.release = 17
 }
 
-test {
-    useJUnitPlatform()
-    inputs.property 'bqPrivateData', System.getenv('BQ_PRIVATE_DATA') ?: ''
-    testLogging.showStandardStreams = true
-}
-
-// The English messages are the original's own language files
-processResources {
-    from('../original/better-questing/src/main/resources/assets/betterquesting/lang/en_us.lang') {
-        into 'betterquesting/lang'
-        rename { 'betterquesting.lang' }
-    }
-    from('../original/standard-expansion/src/main/resources/assets/bq_standard/lang/en_us.lang') {
-        into 'betterquesting/lang'
-        rename { 'bq_standard.lang' }
-    }
-}
+apply from: rootProject.file('server/shared.gradle')
 
 // Each run of the game tests starts with a new world: scores and quest files would carry over
 tasks.named('runGametest') {

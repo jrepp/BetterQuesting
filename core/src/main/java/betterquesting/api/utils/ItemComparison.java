@@ -229,6 +229,7 @@ public class ItemComparison
     {
         if(required == null || live == null) return false;
         ItemResolver resolver = ItemResolver.getInstance();
+        nbtCheck &= resolver.comparesTag(required.getBaseStack());
         
         for(ItemStack candidate : resolver.resolve(required.getBaseStack()))
         {
