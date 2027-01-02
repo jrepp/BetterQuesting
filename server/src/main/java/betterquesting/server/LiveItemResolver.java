@@ -1,5 +1,7 @@
 package betterquesting.server;
 
+import betterquesting.api.utils.ItemComparison;
+import betterquesting.api.utils.NBTConverter;
 import betterquesting.api.utils.JsonHelper;
 import betterquesting.api.utils.UnreadableFileException;
 import betterquesting.compat.ItemResolver;
@@ -38,7 +40,13 @@ public class LiveItemResolver extends ItemResolver
 
     private static final int ANY = -1;
 
-    private final Map<From, String> items = new HashMap<>();
+    /**
+     * @param tag what the saved item must have in its tag, or null. Old mods kept the tier of a block there.
+     * @param dropTag whether the saved tag means nothing to the new item, so that tasks do not compare it
+     */
+    private record To(String id, NBTTagCompound tag, boolean dropTag) {}
+
+    private final Map<From, List<To>> items = new HashMap<>();
     private final Map<String, List<ResourceLocation>> ores = new HashMap<>();
     private final Map<NBTTagCompound, List<ItemStack>> cache = new ConcurrentHashMap<>();
 
@@ -74,7 +82,11 @@ public class LiveItemResolver extends ItemResolver
                 {
                     JsonObject entry = element.getAsJsonObject();
                     int damage = entry.has("damage") ? entry.get("damage").getAsInt() : ANY;
-                    resolver.items.put(new From(entry.get("from").getAsString().toLowerCase(Locale.ROOT), damage), entry.get("to").getAsString());
+                    NBTTagCompound tag = entry.has("tag") ? NBTConverter.JSONtoNBT_Object(entry.getAsJsonObject("tag"), new NBTTagCompound(), true) : null;
+                    To to = new To(entry.get("to").getAsString(), tag, entry.has("dropTag") && entry.get("dropTag").getAsBoolean());
+                    List<To> found = resolver.items.computeIfAbsent(new From(entry.get("from").getAsString().toLowerCase(Locale.ROOT), damage), (k) -> new ArrayList<>());
+                    if(tag == null) found.removeIf((other) -> other.tag() == null); // The last of two equal entries counts
+                    found.add(to);
                 }
             }
 
@@ -108,13 +120,27 @@ public class LiveItemResolver extends ItemResolver
         return Stacks.toMinecraft(live).getHoverName().getString();
     }
 
+    @Override
+    protected boolean keepsTag(ItemStack saved)
+    {
+        if(!saved.hasTagCompound()) return true;
+        int damage = saved.getItemDamage() == OreDictionary.WILDCARD_VALUE ? 0 : saved.getItemDamage();
+        To mapped = mapped(oldId(saved), damage, saved);
+        return mapped == null || !mapped.dropTag();
+    }
+
+    private static String oldId(ItemStack saved)
+    {
+        String id = saved.getItem().getRegistryName().toLowerCase(Locale.ROOT);
+        return id.contains(":") ? id : "minecraft:" + id;
+    }
+
     private List<ItemStack> convert(ItemStack saved)
     {
         ItemStack quest = QuestItems.toLive(saved, Messages::english);
         if(quest != null) return List.of(Stacks.update(quest));
 
-        String id = saved.getItem().getRegistryName().toLowerCase(Locale.ROOT);
-        if(!id.contains(":")) id = "minecraft:" + id;
+        String id = oldId(saved);
         int damage = saved.getItemDamage();
 
         if(damage != OreDictionary.WILDCARD_VALUE)
@@ -145,17 +171,16 @@ public class LiveItemResolver extends ItemResolver
 
     private ItemStack one(String id, int damage, ItemStack saved)
     {
-        String mapped = items.get(new From(id, damage));
-        if(mapped == null) mapped = items.get(new From(id, ANY));
+        To mapped = mapped(id, damage, saved);
 
         if(mapped == null) return id.startsWith("minecraft:") ? Stacks.update(id, damage, saved.getTagCompound(), SAVED_VERSION) : null;
 
-        net.minecraft.world.item.Item item = Stacks.item(mapped);
+        net.minecraft.world.item.Item item = Stacks.item(mapped.id());
         if(item == Items.AIR) return null;
 
         ItemStack out = new ItemStack(new Item(BuiltInRegistries.ITEM.getKey(item).toString()), 1, Stacks.wearsOut(item) ? damage : 0);
 
-        if(saved.hasTagCompound())
+        if(saved.hasTagCompound() && !mapped.dropTag())
         {
             NBTTagCompound tag = saved.getTagCompound().copy();
             tag.removeTag("Damage");
@@ -163,6 +188,26 @@ public class LiveItemResolver extends ItemResolver
         }
 
         return out;
+    }
+
+    private To mapped(String id, int damage, ItemStack saved)
+    {
+        To mapped = mapped(new From(id, damage), saved);
+        return mapped == null ? mapped(new From(id, ANY), saved) : mapped;
+    }
+
+    /** An entry that asks for something in the tag goes before one that does not. */
+    private To mapped(From from, ItemStack saved)
+    {
+        To plain = null;
+
+        for(To to : items.getOrDefault(from, List.of()))
+        {
+            if(to.tag() == null) plain = to;
+            else if(saved.hasTagCompound() && ItemComparison.CompareNBTTag(to.tag(), saved.getTagCompound(), true)) return to;
+        }
+
+        return plain;
     }
 
     /** The tags a 1.12 ore dictionary name stands for, from the mapping file. */

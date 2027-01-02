@@ -77,6 +77,11 @@ public class ItemResolver
         return Collections.singletonList(stack);
     }
 
+    /** Whether the tag of this saved stack says anything about the live ones, so that a task may ask for it. */
+    public final boolean comparesTag(ItemStack saved) { return keepsTag(unwrap(saved)); }
+
+    protected boolean keepsTag(ItemStack saved) { return true; }
+
     /** Items in this ore dictionary group, for showing them. */
     public List<ItemStack> oreStacks(String oreDict, int limit) { return Collections.emptyList(); }
 

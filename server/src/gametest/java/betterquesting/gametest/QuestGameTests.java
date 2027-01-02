@@ -306,6 +306,36 @@ public final class QuestGameTests implements TestVersion
     }
 
     @GameTest(template = EMPTY_STRUCTURE)
+    public void itemsMappedByTheirTag(GameTestHelper test)
+    {
+        ItemResolver before = ItemResolver.getInstance();
+
+        try
+        {
+            ItemResolver.setInstance(LiveItemResolver.parse(JsonParser.parseString("{\"items\": ["
+                    + "{\"from\": \"old:cube\", \"to\": \"minecraft:coal\"},"
+                    + "{\"from\": \"old:cube\", \"tag\": {\"tier\": 1}, \"to\": \"minecraft:emerald\", \"dropTag\": true}]}").getAsJsonObject(), new File("mapping")));
+            with(test, (w) -> {
+                add(0, retrieval(true, "'0:10': {'id:8': 'old:cube', 'Count:3': 1, 'Damage:2': 0, 'OreDict:8': '', 'tag:10': {'tier:3': 1, 'data:10': {'owner:3': 4}}}"), "");
+                add(1, retrieval(true, "'0:10': " + item("old:cube", 1)), "");
+                ItemStack emerald = new ItemStack(Items.EMERALD);
+                TestVersion.mark(emerald, "energy", new CompoundTag()); // What a live item keeps does not matter either
+                w.player.getInventory().add(emerald);
+                detect(w.player, 1);
+                test.assertTrue(!taskDone(w.player, 1), "another tier does not count");
+                detect(w.player, 0);
+                test.assertTrue(taskDone(w.player, 0), "the tier counts, and the rest of the old tag is not asked for");
+                w.player.getInventory().add(new ItemStack(Items.COAL));
+                detect(w.player, 1);
+                test.assertTrue(taskDone(w.player, 1), "without the tag it is the plain one");
+            });
+        } finally
+        {
+            ItemResolver.setInstance(before);
+        }
+    }
+
+    @GameTest(template = EMPTY_STRUCTURE)
     public void unknownItemsAreRefused(GameTestHelper test)
     {
         with(test, (w) -> {

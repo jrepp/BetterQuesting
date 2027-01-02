@@ -1,0 +1,10 @@
+{
+  "items": [
+    {"from": "thermalfoundation:material", "damage": 128, "to": "minecraft:copper_ingot"},
+    {"from": "thermalfoundation:material", "damage": 160, "to": "mekanism:ingot_steel"},
+    {"from": "immersiveengineering:metal", "damage": 0, "to": "minecraft:copper_ingot"},
+    {"from": "embers:ingot_copper", "to": "minecraft:copper_ingot"},
+    {"from": "ic2:ingot", "damage": 2, "to": "minecraft:copper_ingot"}
+  ],
+  "ores": []
+}
