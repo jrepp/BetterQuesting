@@ -1,0 +1,29 @@
+modLoader = "javafml"
+loaderVersion = "[4,)"
+license = "MIT"
+
+[[mods]]
+modId = "betterquesting"
+version = "3.5.329"
+displayName = "Better Questing"
+description = "A server side port of Better Questing and its Standard Expansion"
+
+[[mixins]]
+config = "betterquesting.server.mixins.json"
+
+[[mixins]]
+config = "betterquesting.mixins.json"
+
+[[dependencies.betterquesting]]
+modId = "neoforge"
+type = "required"
+versionRange = "[21.1.200,21.2)"
+ordering = "NONE"
+side = "BOTH"
+
+[[dependencies.betterquesting]]
+modId = "minecraft"
+type = "required"
+versionRange = "[1.21.1]"
+ordering = "NONE"
+side = "BOTH"

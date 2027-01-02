@@ -1,0 +1,86 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev' version '2.0.152'
+}
+
+base {
+    archivesName = 'betterquesting-neoforge'
+}
+
+version = '3.5.329'
+
+sourceSets {
+    gametest {
+        compileClasspath += sourceSets.main.output
+        runtimeClasspath += sourceSets.main.output
+    }
+}
+
+// Packed into the JAR, because the loader takes no plain library from a project
+configurations {
+    bundled
+}
+
+dependencies {
+    implementation project(':core')
+    gametestImplementation project(':core')
+    bundled(project(':core')) { transitive = false }
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.14.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher:1.14.4'
+}
+
+neoForge {
+    version = '21.1.200' // The release Minosoft supports
+    addModdingDependenciesTo sourceSets.gametest
+
+    mods {
+        betterquesting {
+            sourceSet sourceSets.main
+            sourceSet project(':core').sourceSets.main
+        }
+        betterquesting_gametest {
+            sourceSet sourceSets.gametest
+        }
+    }
+
+    runs {
+        // The game test server opens no port
+        gametest {
+            type = 'gameTestServer'
+            gameDirectory = layout.buildDirectory.dir('gametest')
+            sourceSet = sourceSets.gametest
+        }
+    }
+
+    unitTest {
+        enable()
+        testedMod = mods.betterquesting
+    }
+}
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+}
+
+apply from: rootProject.file('server/shared.gradle')
+
+tasks.named('jar', Jar) {
+    dependsOn configurations.bundled
+    from({ configurations.bundled.collect { zipTree(it) } }) {
+        exclude 'META-INF/MANIFEST.MF'
+    }
+    from(rootProject.file('LICENSE')) { into 'META-INF' }
+}
+
+// Each run of the game tests starts with a new world: scores and quest files would carry over
+tasks.named('runGametest') {
+    def log = layout.buildDirectory.file('gametest/logs/latest.log')
+    doFirst { delete layout.buildDirectory.dir('gametest/world'), layout.buildDirectory.dir('gametest/gametestworld'), log }
+    // A server that does not get as far as the tests ends without an error
+    doLast {
+        if(!(log.get().asFile.text =~ /All \d+ required tests passed/)) throw new GradleException("The game tests did not run to the end, see ${log.get().asFile}")
+    }
+}
