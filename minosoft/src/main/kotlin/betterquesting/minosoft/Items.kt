@@ -31,7 +31,7 @@ internal class Items(private val session: PlaySession) {
 
     private fun create(nbt: NBTTagCompound): MinosoftStack? {
         val item = session.registries.item[nbt.getString("id")] ?: return null
-        val tag = if (nbt.hasKey("tag", COMPOUND)) Nbt.toMap(nbt.getCompoundTag("tag")) else HashMap()
+        val tag = if (nbt.hasKey("tag", COMPOUND)) Nbt.withOldNames(Nbt.toMap(nbt.getCompoundTag("tag"))) else HashMap()
         return ItemStackUtil.of(item, 1, session, tag.unsafeCast())
     }
 
