@@ -1,1 +1,1 @@
-{"required": true, "package": "betterquesting.fabric.mixin", "compatibilityLevel": "JAVA_17", "mixins": ["AbstractHorseMixin", "AnvilMenuMixin", "DispenserBlockMixin", "FurnaceFuelMixin", "FurnaceResultSlotMixin", "ItemStackMixin", "PlayerAdvancementsMixin", "RecipeManagerMixin", "ResultSlotMixin", "TamableAnimalMixin"], "injectors": {"defaultRequire": 1}}
+{"required": true, "package": "betterquesting.fabric.mixin", "compatibilityLevel": "JAVA_17", "mixins": ["DispenserBlockMixin", "RecipeManagerMixin"], "injectors": {"defaultRequire": 1}}

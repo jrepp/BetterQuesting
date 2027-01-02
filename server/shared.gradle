@@ -1,0 +1,30 @@
+// The server code that Fabric and NeoForge have in common. Each module compiles it against its own Minecraft version,
+// and brings the classes Version and Stacks, and TestVersion for the tests.
+def shared = rootProject.file('server/src')
+
+sourceSets {
+    main {
+        java.srcDir "$shared/main/java"
+        resources.srcDir "$shared/main/resources"
+    }
+    gametest.java.srcDir "$shared/gametest/java"
+    test.java.srcDir "$shared/test/java"
+}
+
+// The English messages are the original's own language files
+processResources {
+    from(rootProject.file('original/better-questing/src/main/resources/assets/betterquesting/lang/en_us.lang')) {
+        into 'betterquesting/lang'
+        rename { 'betterquesting.lang' }
+    }
+    from(rootProject.file('original/standard-expansion/src/main/resources/assets/bq_standard/lang/en_us.lang')) {
+        into 'betterquesting/lang'
+        rename { 'bq_standard.lang' }
+    }
+}
+
+test {
+    useJUnitPlatform()
+    inputs.property 'bqPrivateData', System.getenv('BQ_PRIVATE_DATA') ?: ''
+    testLogging.showStandardStreams = true
+}
